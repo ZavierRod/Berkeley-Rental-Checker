@@ -1,0 +1,1320 @@
+# Berkeley Rental Check — Execution Tasks
+
+This file is the build control document for Berkeley Rental Check. It converts
+the product vision in `berkeley_rental_check_product_spec.md` and the product
+patterns in `inspirations.md` into bounded tasks that can be completed in
+separate coding sessions.
+
+The goal is not to finish the product in one prompt. The goal is to finish one
+verified vertical slice at a time without losing product decisions, evidence,
+or unfinished work.
+
+## Project metadata
+
+- GitHub SSH repository: `git@github.com:ZavierRod/Berkeley-Rental-Checker.git`
+- Expected remote name: `origin`
+- Record the remote during T01; do not overwrite an existing remote or push
+  without explicit authorization.
+
+---
+
+## 1. Source-of-truth order
+
+When documents disagree, use this order:
+
+1. The current task and explicit user instructions
+2. `tasks.md`
+3. `berkeley_rental_check_product_spec.md`
+4. `inspirations.md`
+5. Existing implementation conventions
+
+Do not silently resolve a material conflict. Record the decision under
+**Decision log** in this file.
+
+---
+
+## 2. How to run a task
+
+### Before starting
+
+1. Pick the first task marked `READY` whose dependencies are complete.
+2. Change only that task's status to `IN PROGRESS`.
+3. Read this file, the product spec, the inspirations file, repository
+   instructions, and the relevant implementation.
+4. Inspect the current repository and preserve unrelated user changes.
+5. Restate the task boundary before editing.
+
+### While working
+
+- Implement only the selected task.
+- Prefer a working vertical slice over broad scaffolding.
+- Add tests with the behavior, not in a later cleanup task.
+- Use fictional data unless a task explicitly authorizes researched public
+  data.
+- Label fictional records clearly in the UI and fixtures.
+- Keep official records, tenant experiences, owner responses, platform
+  calculations, and inferred relationships distinguishable in code and UI.
+- If new work is discovered, add it to **Discovered backlog** instead of
+  expanding the current task.
+- Do not begin the next task.
+
+### When finishing
+
+1. Run the task-specific checks and all practical affected tests.
+2. Run lint, typecheck, and build when those commands exist and the task
+   affects them.
+3. Change the task status to `COMPLETE` only when every DoD item is satisfied.
+4. Recalculate dependency states and mark any newly unblocked `NOT READY`
+   tasks as `READY`.
+5. Add completion evidence to the progress table:
+   - Date
+   - Important files
+   - Commands and results
+   - Decisions made
+   - Known follow-up work
+6. If blocked, set the status to `BLOCKED` and record the precise blocker. Do
+   not mark partially implemented work complete.
+7. End with a concise handoff. Do not start another task in the same session.
+
+### Status values
+
+- `BLOCKED` — cannot safely proceed without a decision or external change
+- `NOT READY` — dependencies are incomplete
+- `READY` — dependencies are complete and work may start
+- `IN PROGRESS` — current active task
+- `COMPLETE` — all task DoD requirements are verified
+- `DEFERRED` — intentionally removed from the current release
+
+Only one task should be `IN PROGRESS` at a time.
+
+---
+
+## 3. Global Definition of Done
+
+Every implementation task must meet these requirements unless the task says
+otherwise:
+
+- The requested behavior works through the intended user-facing or internal
+  path.
+- Inputs are validated and failure states are handled.
+- Loading, empty, error, and permission states are handled where applicable.
+- Automated tests cover the important success and failure paths.
+- Existing affected tests pass.
+- Formatting, lint, typecheck, and build pass when configured.
+- Accessibility basics are present: semantic HTML, labels, keyboard access,
+  focus behavior, and useful error text.
+- No secrets, private verification data, or sensitive document contents appear
+  in source control, logs, analytics, URLs, or public responses.
+- Public claims show their scope and provenance.
+- Missing information is not described as proof that no issue exists.
+- Documentation and example environment files are updated when setup or
+  behavior changes.
+- No unrelated refactor or feature is bundled into the task.
+- `tasks.md` is updated with status and completion evidence.
+
+---
+
+## 4. Release guardrails
+
+These rules apply across every task:
+
+- The product is a due-diligence report, not a blacklist.
+- Avoid labels such as "worst," "slumlord," "criminal," "scammer," "safe,"
+  "unsafe," "legal," or "illegal."
+- Do not launch with one opaque risk or safety score.
+- Keep evidence summary and data confidence separate.
+- Preserve unit, building, owner, manager, portfolio, and neighborhood scope.
+- A blank field means unknown or unavailable unless the source explicitly says
+  otherwise.
+- Do not publish context-free ratings of a landlord or manager.
+- A public management rating must be attached to a verified tenancy, property,
+  approximate tenancy period, and entity relationship.
+- Entity matches based on shared names or addresses are possible matches until
+  reviewed.
+- Do not expose exact reviewer identity or verification method publicly.
+- Verification documents are private, short-lived, access-controlled, and
+  excluded from analytics.
+- Do not ingest or republish a real source until access terms and permitted
+  fields have been documented.
+- Corrections must leave an audit trail for material changes.
+
+---
+
+## 5. Build sequence
+
+| ID  | Task                                                      | Depends on              | Status    |
+| --- | --------------------------------------------------------- | ----------------------- | --------- |
+| T00 | Lock initial product and engineering decisions            | None                    | COMPLETE  |
+| T01 | Bootstrap the monorepo and local platform                 | T00                     | COMPLETE  |
+| T02 | Build the fictional static report prototype               | T01                     | COMPLETE  |
+| T03 | Incorporate prototype usability findings                  | T02                     | READY     |
+| T04 | Implement core property and unit data model               | T03                     | NOT READY |
+| T05 | Implement seeded property APIs                            | T04                     | NOT READY |
+| T06 | Implement address search and autocomplete                 | T05                     | NOT READY |
+| T07 | Implement the property report shell and decision brief    | T05, T06                | NOT READY |
+| T08 | Implement the no-result and research-request flow         | T06                     | NOT READY |
+| T09 | Audit Berkeley data sources and republication constraints | T00                     | NOT READY |
+| T10 | Build the ingestion and provenance framework              | T04, T09                | NOT READY |
+| T11 | Implement official records end to end                     | T07, T10                | NOT READY |
+| T12 | Implement rent-regulation information end to end          | T07, T10                | NOT READY |
+| T13 | Implement source coverage, freshness, and change history  | T11, T12                | NOT READY |
+| T14 | Implement owner and management relationships              | T04, T10                | NOT READY |
+| T15 | Implement organization search and public profiles         | T14                     | NOT READY |
+| T16 | Implement authentication and user foundations             | T01                     | NOT READY |
+| T17 | Implement structured tenant-experience submission         | T07, T16                | NOT READY |
+| T18 | Implement private tenancy verification                    | T17                     | NOT READY |
+| T19 | Implement moderation and public verified reviews          | T18                     | NOT READY |
+| T20 | Implement verified management ratings                     | T15, T19                | NOT READY |
+| T21 | Implement corrections, disputes, and audit history        | T13, T15, T19           | NOT READY |
+| T22 | Implement questions, resources, and mobile tour mode      | T11, T12, T15           | NOT READY |
+| T23 | Implement save, compare, and share                        | T13, T16, T20           | NOT READY |
+| T24 | Implement evidence summaries and data confidence          | T13, T20, T21           | NOT READY |
+| T25 | Complete security, privacy, and abuse hardening           | T18, T21, T24           | NOT READY |
+| T26 | Complete accessibility, performance, and observability    | T23, T24, T25           | NOT READY |
+| T27 | Validate and implement paid decision reports              | T23, T24, T25, T26      | NOT READY |
+| T28 | Prepare and validate the pilot release                    | T22, T23, T24, T26, T27 | NOT READY |
+
+`T09` can be worked on after `T00` while early UI tasks are underway, but only
+one task should be active in this repository at a time unless the user
+explicitly coordinates parallel work.
+
+---
+
+## 6. Task specifications and prompts
+
+### T00 — Lock initial product and engineering decisions
+
+**Goal:** Convert unresolved choices that would change architecture or trust
+behavior into short decision records before code is generated.
+
+**Scope:**
+
+- Confirm property-first navigation with a unit selector.
+- Confirm label-based evidence summaries for MVP; no single numeric public
+  score.
+- Set initial entity-match states: confirmed, source-reported, possible,
+  rejected.
+- Draft decisions for verification evidence, document retention, owner
+  responses, source freshness, and high-risk review claims.
+- Create `docs/decisions/` with numbered ADR-style Markdown records.
+- Record decisions that still require legal or domain review as provisional.
+
+**Out of scope:** Application code, detailed UI, source ingestion, final legal
+advice, and choosing real production vendors.
+
+**Definition of Done:**
+
+- Each decision from `inspirations.md`'s "Decisions to settle before
+  implementation" has an accepted or provisional record.
+- Each record states context, decision, consequences, owner, review trigger,
+  and status.
+- No provisional decision is presented as legal approval.
+- Repository-wide terms for provenance, confidence, and scope are documented.
+
+**Copy/paste prompt:**
+
+> Implement Task T00 from `tasks.md`. Read the full product spec and
+> inspirations file first. Create concise decision records for the initial
+> product, trust, privacy, freshness, and architecture choices listed in T00.
+> Clearly mark decisions that require legal or data-source confirmation as
+> provisional. Do not scaffold application code. Verify every T00 DoD item,
+> update only T00's status and evidence in `tasks.md`, and stop.
+
+---
+
+### T01 — Bootstrap the monorepo and local platform
+
+**Goal:** Establish a reproducible project foundation without implementing
+product features.
+
+**Scope:**
+
+- pnpm workspace and Turborepo
+- `apps/web`: Next.js, TypeScript, App Router, Tailwind, shadcn/ui foundation
+- `apps/api`: NestJS and TypeScript
+- `packages/db`: Prisma foundation
+- `packages/types`, `packages/ui`, and `packages/config`
+- `scripts/ingestion` Python workspace
+- PostgreSQL with PostGIS through Docker Compose
+- Environment validation and `.env.example`
+- ESLint, formatting, strict TypeScript, test runners, and GitHub Actions
+- Root README with exact local commands
+
+**Out of scope:** Product schema, authentication, real data, report features,
+and production deployment.
+
+**Definition of Done:**
+
+- A new developer can install, start dependencies, run web and API apps, and
+  execute checks using documented commands.
+- Web and API expose simple health pages or endpoints.
+- Database connectivity is verified without product tables.
+- CI runs formatting check, lint, typecheck, test, and build.
+- No real credentials or machine-specific paths are committed.
+
+**Copy/paste prompt:**
+
+> Implement Task T01 from `tasks.md` and only that task. Bootstrap the
+> documented pnpm/Turborepo, Next.js, NestJS, Prisma, PostGIS, shared-package,
+> Python-ingestion, test, and CI foundation. Do not add product features or
+> product tables. Prove the documented setup and checks work, update T01's
+> status/evidence in `tasks.md`, record any discovered work in the backlog, and
+> stop.
+
+---
+
+### T02 — Build the fictional static report prototype
+
+**Goal:** Validate information architecture and claim separation before
+database-driven development.
+
+**Scope:**
+
+- Homepage with mobile-first address-search presentation
+- One fictional property report with two units
+- Decision brief: known, unclear, questions to ask, and verification links
+- Rent coverage that differs between the two units
+- Active, resolved, and unknown-status fictional official records
+- Two fictional verified tenant experiences from different periods
+- Fictional manager linked to three properties
+- Possible ownership relationship with visible confidence
+- Source-coverage panel
+- Correction-under-review state
+- Mobile tour checklist
+- Reusable provenance, confidence, scope, freshness, and status components
+
+**Out of scope:** Backend, database, functional uploads, real public data,
+authentication, and scoring.
+
+**Definition of Done:**
+
+- The entire prototype is conspicuously labeled fictional demo data.
+- Official records, tenant reports, owner responses, calculations, and possible
+  matches cannot be confused visually.
+- Unit switching changes only unit-scoped facts.
+- Mobile and desktop layouts are usable.
+- Keyboard navigation and accessible names work.
+- Component tests cover the critical state labels and unit switch.
+
+**Copy/paste prompt:**
+
+> Implement Task T02 from `tasks.md`. Build the fictional, static, responsive
+> prototype described there using the established web app and shared UI. Focus
+> on decision clarity and provenance separation. Use no real property claims,
+> backend calls, auth, uploads, or scoring. Test the important states, verify
+> every T02 DoD item, update T02's evidence/status, and stop.
+
+---
+
+### T03 — Incorporate prototype usability findings
+
+**Goal:** Test whether students interpret the report correctly before its UI
+becomes coupled to APIs and schema.
+
+**Scope:**
+
+- Create a short moderated test script for five to ten Berkeley renters.
+- Test comprehension of source type, scope, status, confidence, and missing
+  data.
+- Test whether users can identify the next questions to ask.
+- Record anonymized findings without collecting sensitive housing details.
+- Revise the static prototype only for repeated or high-impact findings.
+- Write a short findings and changes report.
+
+**Out of scope:** Recruiting users on the assistant's behalf, production
+analytics, database integration, and unrelated redesign.
+
+**Definition of Done:**
+
+- Test script and result template exist.
+- Findings from actual sessions are recorded, or the task is explicitly
+  blocked awaiting user-supplied sessions.
+- Each prototype change maps to a finding.
+- Unresolved findings are logged as backlog items.
+
+**Copy/paste prompt:**
+
+> Implement Task T03 from `tasks.md`. Prepare the usability test materials
+> first. If completed session notes are available, synthesize them and make
+> only evidence-backed prototype changes. If no real session results are
+> available, do not invent them: finish the materials, mark T03 blocked with
+> the exact user action needed, and stop. Update T03's status/evidence.
+
+---
+
+### T04 — Implement core property and unit data model
+
+**Goal:** Create the durable property identity layer on which later evidence is
+built.
+
+**Scope:**
+
+- Property, AddressAlias, and Unit models
+- Normalized address and parcel identifiers
+- Geographic fields suitable for PostGIS
+- Property versus unit scope rules
+- Created, updated, and source-review timestamps
+- Migrations, factories, and fictional fixtures
+- Shared API/domain types and validation
+
+**Out of scope:** Search ranking, official records, organizations, reviews, and
+real data ingestion.
+
+**Definition of Done:**
+
+- Schema enforces stable property identity and unit uniqueness.
+- Address aliases cannot create ambiguous duplicate primary identities without
+  an explicit resolution path.
+- Migrations apply from an empty database and roll forward in CI.
+- Model and constraint tests cover duplicates, units, and scope.
+- All fixtures are labeled fictional.
+
+**Copy/paste prompt:**
+
+> Implement Task T04 from `tasks.md`. Add only the core Property,
+> AddressAlias, and Unit domain/schema layer with migrations, shared types,
+> validation, and fictional test factories. Preserve the property-versus-unit
+> scope rules in the spec. Do not implement search or other product entities.
+> Verify T04's DoD, update its status/evidence, and stop.
+
+---
+
+### T05 — Implement seeded property APIs
+
+**Goal:** Serve fictional property data through stable, validated public APIs.
+
+**Scope:**
+
+- Seed at least five varied fictional Berkeley properties
+- `GET /api/properties/:propertyId`
+- Basic exact property lookup/search needed for the next task
+- Unit collection and explicit scoped fields
+- Not-found and validation responses
+- OpenAPI or equivalent API contract documentation
+
+**Out of scope:** Fuzzy search, autocomplete UI, official records, real
+addresses presented as factual records, and authentication.
+
+**Definition of Done:**
+
+- API responses follow shared types and exclude internal/raw fields.
+- Exact lookup, unit data, invalid ID, and not-found tests pass.
+- Seed command is repeatable and idempotent.
+- Fictional/demo status is present in API responses and UI consumers.
+
+**Copy/paste prompt:**
+
+> Implement Task T05 from `tasks.md`. Create the repeatable fictional property
+> seed and the validated public property-detail/basic-search API needed by
+> T06. Keep the contract unit-aware and clearly marked as demo data. Add
+> integration tests and API documentation. Do not implement fuzzy search or
+> later report domains. Verify, update T05, and stop.
+
+---
+
+### T06 — Implement address search and autocomplete
+
+**Goal:** Deliver the primary address-first path from homepage to property.
+
+**Scope:**
+
+- Address normalization and aliases
+- PostgreSQL trigram-based ranked matching
+- Case, suffix, minor typo, and unit-number handling
+- Debounced accessible autocomplete
+- Loading, empty, error, close-match, and keyboard states
+- Selection routing to the property report
+- Privacy-preserving unmatched-search logging
+
+**Out of scope:** Creating preliminary records and research requests; those
+belong to T08.
+
+**Definition of Done:**
+
+- Tests cover exact address, `Avenue`/`Ave`, case, minor misspelling, unit
+  search, ambiguous result, and no result.
+- Search results explain the matched address and unit where relevant.
+- Keyboard and screen-reader behavior is verified.
+- Unmatched logs contain no user identity.
+
+**Copy/paste prompt:**
+
+> Implement Task T06 from `tasks.md`. Build fuzzy address normalization,
+> ranked API search, and the accessible debounced autocomplete through
+> navigation. Include every required loading/error/empty/keyboard state and
+> the specified search test matrix. Do not implement the no-result research
+> workflow. Verify T06, update its status/evidence, and stop.
+
+---
+
+### T07 — Implement the property report shell and decision brief
+
+**Goal:** Connect the validated report design to property APIs while preserving
+empty-domain states for later evidence tasks.
+
+**Scope:**
+
+- Data-driven `/property/[propertyId]`
+- Address header and unit selector
+- Decision brief with known, unclear, ask next, and verify
+- Empty shells for rent, records, reviews, management, and coverage
+- Freshness and demo-data treatment
+- Public source/scope/provenance components from T02
+- Not-found and API-error states
+
+**Out of scope:** Implementing official records, rent data, reviews,
+organizations, or scoring.
+
+**Definition of Done:**
+
+- Property and unit facts load from the API.
+- Missing sections say unavailable/not yet checked rather than "no issues."
+- Unit switching cannot leak facts between units.
+- Responsive, accessibility, error, and integration tests pass.
+
+**Copy/paste prompt:**
+
+> Implement Task T07 from `tasks.md`. Replace the static report's property
+> facts with the API-backed report shell and decision brief. Preserve the
+> validated design and explicit empty states, but do not invent or implement
+> later evidence domains. Test property loading, unit scope, missing data,
+> not-found, and API failure. Update T07 and stop.
+
+---
+
+### T08 — Implement the no-result and research-request flow
+
+**Goal:** Make an unmatched address useful while improving future coverage.
+
+**Scope:**
+
+- Close matches and address confirmation
+- Anonymous research request
+- Universal before-you-sign checklist
+- Links to official lookup resources
+- Privacy-preserving request storage and abuse controls
+- Admin-readable request queue foundation
+
+**Out of scope:** Automatically publishing a property, external research, and
+real-time parcel ingestion.
+
+**Definition of Done:**
+
+- No-result users can submit a normalized address without an account.
+- Duplicate requests are safely consolidated.
+- The flow never implies that a property has a clean history.
+- Rate limiting and validation exist.
+- Tests cover duplicate, invalid, successful, and throttled requests.
+
+**Copy/paste prompt:**
+
+> Implement Task T08 from `tasks.md`. Add the complete no-result experience,
+> anonymous deduplicated research requests, official-resource links, universal
+> checklist, validation, and abuse controls. Do not auto-publish new
+> properties or research external sources. Verify T08, update its
+> status/evidence, and stop.
+
+---
+
+### T09 — Audit Berkeley data sources and republication constraints
+
+**Goal:** Determine what real data may be accessed, stored, refreshed, and
+shown before writing source-specific ingestion code.
+
+**Scope:**
+
+- Rent Board unit lookup and reports
+- Berkeley open data, permits, housing inspections, fire-related records where
+  relevant
+- Alameda County parcel information
+- California business records
+- Official organization websites
+- For each source: owner, URL, access method, authentication, terms, fields,
+  scope, refresh expectation, corrections path, rate limits, retention,
+  republication notes, and unresolved questions
+- Produce `docs/data-sources.md`
+
+**Out of scope:** Scraping, bulk downloads, production ingestion, or treating a
+research note as legal approval.
+
+**Definition of Done:**
+
+- Every candidate source has a documented status: approved for prototype,
+  needs permission/review, unsuitable, or unknown.
+- Primary/official source documentation supports the findings.
+- No source with unresolved access terms is approved for automated ingestion.
+- Recommended first source is justified by usefulness, reliability, and risk.
+
+**Copy/paste prompt:**
+
+> Implement research Task T09 from `tasks.md`. Use current official/primary
+> sources and document access, terms, fields, freshness, corrections, and
+> republication constraints in `docs/data-sources.md`. Do not scrape, ingest,
+> or claim legal approval. Mark uncertainty explicitly and recommend the
+> safest useful first integration. Update T09's status/evidence and stop.
+
+---
+
+### T10 — Build the ingestion and provenance framework
+
+**Goal:** Create reusable, auditable ingestion infrastructure before adding a
+real source.
+
+**Scope:**
+
+- DataSource and IngestionRun models
+- Raw-source metadata strategy
+- Python importer interface and source adapter contract
+- Idempotency, retries, dry-run, structured errors, and metrics
+- Parser versioning and retrieval timestamps
+- Fixture-based example adapter using fictional data
+- Internal job authentication boundary
+
+**Out of scope:** A real source adapter, public official-record UI, entity
+resolution, and scoring.
+
+**Definition of Done:**
+
+- Re-running a fictional import creates no duplicates.
+- Partial failure is recorded without corrupting successful records.
+- Every imported value can retain source and retrieval metadata.
+- Dry-run produces a useful change summary without database mutation.
+- Tests cover repeat import, update, malformed row, and partial failure.
+
+**Copy/paste prompt:**
+
+> Implement Task T10 from `tasks.md`. Build the generic provenance-aware
+> ingestion framework with DataSource/IngestionRun persistence, a versioned
+> Python adapter contract, idempotency, dry-run, retries, error accounting, and
+> a fictional fixture adapter. Do not connect a real source. Verify the
+> required failure and rerun behavior, update T10, and stop.
+
+---
+
+### T11 — Implement official records end to end
+
+**Goal:** Store and display sourced official history without overstating record
+status.
+
+**Scope:**
+
+- OfficialRecord schema and shared contracts
+- Status: active, resolved, unknown
+- Severity: informational, low, medium, high, unknown
+- Source URL, external ID, opened/resolved/retrieved dates, scope, and raw
+  reference
+- Fictional importer fixture and API
+- Active/resolved/unknown grouping and chronological timeline
+- Plain-language source and freshness treatment
+
+**Out of scope:** Real-source ingestion and combined scoring.
+
+**Definition of Done:**
+
+- Unknown is never silently converted to active.
+- Every record displays source, retrieval date, scope, and status.
+- Resolved records remain visible historically.
+- Idempotency and API/UI tests cover all statuses and missing dates.
+- Demo records are clearly fictional.
+
+**Copy/paste prompt:**
+
+> Implement Task T11 from `tasks.md`. Add the full fictional official-record
+> vertical slice: schema, contracts, importer fixture, API, report grouping,
+> timeline, source links, freshness, and tests. Preserve active/resolved/unknown
+> exactly and never infer status. Use no real claims or combined score. Update
+> T11 and stop.
+
+---
+
+### T12 — Implement rent-regulation information end to end
+
+**Goal:** Represent and explain unit-level Berkeley rent information without
+making legal conclusions.
+
+**Scope:**
+
+- RentRecord model and API
+- Fully covered, partially covered, exempt/other where supported, and unknown
+- Reported initial/current rent, apparent ceiling, tenancy date, source, and
+  retrieval date
+- Unit-scoped report UI
+- Required disclaimer and official verification link
+- Fictional fixture adapter
+
+**Out of scope:** Real Rent Board automation, determining legal rent, and lease
+analysis.
+
+**Definition of Done:**
+
+- Blank, unavailable, not applicable, and unknown remain distinct.
+- Two units at one property can show different coverage and fields.
+- UI states what the source says, may mean, does not prove, and where to verify.
+- Money/date validation and API/UI tests pass.
+
+**Copy/paste prompt:**
+
+> Implement Task T12 from `tasks.md`. Add the fictional, unit-scoped
+> rent-regulation vertical slice with schema, API, report UI, source/freshness
+> metadata, required disclaimer, official verification link, and tests. Do not
+> infer legality or convert blanks to negative findings. Update T12 and stop.
+
+---
+
+### T13 — Implement source coverage, freshness, and change history
+
+**Goal:** Show what was checked and what changed, not merely current values.
+
+**Scope:**
+
+- Per-property/unit source-coverage records
+- States: found, no matching data, partial, unavailable, not checked, error
+- Last checked, source freshness target, and stale indicator
+- Snapshot/change events for material record updates
+- Coverage panel and "since last update" presentation
+- Stable `as of` timestamp support
+
+**Out of scope:** Public share links, notifications, and summary scoring.
+
+**Definition of Done:**
+
+- "No matching data" is never rendered as "no issues."
+- Staleness follows documented per-source targets.
+- Changes preserve previous values and provenance.
+- Tests cover stale, error, partial, removed, and corrected source data.
+
+**Copy/paste prompt:**
+
+> Implement Task T13 from `tasks.md`. Add source-coverage state, per-source
+> freshness, durable change history, stable `as of` data, and the report panel.
+> Ensure no-match and not-checked states cannot imply a clean property. Test
+> stale, partial, error, changed, and removed data. Update T13 and stop.
+
+---
+
+### T14 — Implement owner and management relationships
+
+**Goal:** Model time-bound, sourced relationships among properties, people, and
+organizations.
+
+**Scope:**
+
+- Organization, Person, PropertyRelationship, and OrganizationRelationship
+- Roles including legal owner, mailing owner, LLC, parent company, manager,
+  and leasing agent
+- Validity period, source, match method, confidence, and review status
+- Admin create/review/reject relationship endpoints and basic interface
+- Fictional relationship graph
+
+**Out of scope:** Automated real-world beneficial-owner conclusions, public
+profile aggregates, and tenant ratings.
+
+**Definition of Done:**
+
+- Current and historical relationships are distinguishable.
+- Confirmed, source-reported, possible, and rejected states follow T00.
+- Possible matches never render as confirmed ownership.
+- Relationship changes are audited.
+- Graph, date-overlap, confidence, and permission tests pass.
+
+**Copy/paste prompt:**
+
+> Implement Task T14 from `tasks.md`. Build the sourced, time-bound owner and
+> management relationship graph plus a minimal admin review workflow using
+> fictional entities. Preserve confidence and match method everywhere; never
+> present a possible link as confirmed. Do not implement public aggregates or
+> ratings. Verify T14 and stop.
+
+---
+
+### T15 — Implement organization search and public profiles
+
+**Goal:** Let users find an owner or manager and understand its documented
+Berkeley footprint.
+
+**Scope:**
+
+- `/organizations` search
+- `/organization/[organizationId]`
+- Aliases, role, associated properties, represented units, official-record
+  summaries, relationship confidence, last reviewed date, and corrections link
+- Portfolio counts normalized where appropriate
+- Limited/unknown data states
+
+**Out of scope:** Tenant rating aggregation, context-free reviews, and real
+entity-resolution automation.
+
+**Definition of Done:**
+
+- Search handles aliases and distinguishes similarly named entities.
+- Profile metrics link back to their underlying properties/records.
+- Portfolio counts show time window, scope, and source coverage.
+- Possible associations are visually separate from confirmed associations.
+- Search, profile, empty-state, and ambiguity tests pass.
+
+**Copy/paste prompt:**
+
+> Implement Task T15 from `tasks.md`. Add owner/management search and public
+> profiles using the reviewed fictional relationship graph. Show aliases,
+> roles, associated properties, normalized record context, confidence,
+> provenance, freshness, and correction access. Do not add ratings yet. Verify
+> ambiguity and possible-match behavior, update T15, and stop.
+
+---
+
+### T16 — Implement authentication and user foundations
+
+**Goal:** Add the minimum secure identity layer required for private user and
+moderation features.
+
+**Scope:**
+
+- Authentication provider abstraction and local development flow
+- User and UserProfile
+- Roles: user, moderator, administrator
+- Session handling, protected routes, and authorization helpers
+- Anonymous public browsing
+- Account deletion/export foundations
+
+**Out of scope:** Review forms, uploads, social profiles, and public reviewer
+identity.
+
+**Definition of Done:**
+
+- Public reports require no account.
+- Protected/API routes enforce server-side authorization.
+- Role escalation cannot be performed by a regular user.
+- Session, logout, unauthorized, forbidden, and account lifecycle tests pass.
+- Logs do not expose tokens or sensitive profile fields.
+
+**Copy/paste prompt:**
+
+> Implement Task T16 from `tasks.md`. Add the minimal secure authentication,
+> user/profile, role, session, protected-route, and authorization foundation
+> while keeping all public research account-free. Do not add reviews or
+> uploads. Test unauthorized/forbidden/session/account cases, update T16, and
+> stop.
+
+---
+
+### T17 — Implement structured tenant-experience submission
+
+**Goal:** Collect useful, scoped tenant experience without immediately
+publishing unmoderated allegations.
+
+**Scope:**
+
+- Review and ReviewDetail models
+- Multi-step authenticated submission/edit flow
+- Unit, building, and management scopes
+- Structured condition, financial, lease, student-living, and event questions
+- Approximate tenancy period, rent range, current/former tenant, and metadata
+- Draft and submitted states
+- Relevant manager selection when relationships overlap
+
+**Out of scope:** Verification uploads, publication, aggregate ratings, and
+owner responses.
+
+**Definition of Done:**
+
+- A submitted review is private and pending verification/moderation.
+- Context-free organization ratings are impossible through UI and API.
+- Scope and tenancy period are required and validated.
+- Draft recovery and validation errors work without data loss.
+- Tests cover each scope, invalid relationship, draft, submit, and edit rules.
+
+**Copy/paste prompt:**
+
+> Implement Task T17 from `tasks.md`. Build the private structured
+> tenant-experience schema and multi-step draft/submission flow with explicit
+> unit/building/management scope and event-oriented questions. Require property
+> and approximate tenancy context. Do not add uploads, publication, or
+> aggregates. Verify T17, update its evidence/status, and stop.
+
+---
+
+### T18 — Implement private tenancy verification
+
+**Goal:** Verify tenancy while minimizing retention and exposure of sensitive
+documents.
+
+**Scope:**
+
+- TenancyVerification model
+- Accepted proof types from T00
+- Private object-storage abstraction
+- Direct/signed upload flow, file validation, size/type limits, malware-scan
+  state, and redaction instructions
+- Strict reviewer/moderator access
+- Automatic deletion and retention metadata
+- Audit access without logging document content
+
+**Out of scope:** Public document display, automated document extraction, and
+moderation decisions.
+
+**Definition of Done:**
+
+- Verification documents are never served from a public URL.
+- Unauthorized users cannot enumerate, access, or infer documents.
+- Rejected type/size/malware states are handled.
+- Deletion job is idempotent and tested.
+- Logs, analytics, and error responses contain no document contents or signed
+  URLs.
+
+**Copy/paste prompt:**
+
+> Implement Task T18 from `tasks.md`. Add privacy-minimizing tenancy
+> verification with private storage, safe upload validation, scan state,
+> redaction guidance, strict authorization, auditable access, and automatic
+> deletion per T00. Do not expose or parse documents publicly. Run security and
+> retention tests, update T18, and stop.
+
+---
+
+### T19 — Implement moderation and public verified reviews
+
+**Goal:** Publish only verified, policy-compliant tenant experiences with
+privacy protection.
+
+**Scope:**
+
+- Moderator verification/review queue
+- Approve, request changes, reject, redact, and escalate
+- Serious-claim handling from T00
+- Anonymous public display name
+- Approximate public dates and optional hidden unit
+- Public review API and report UI
+- Review reporting
+
+**Out of scope:** Owner responses/disputes and aggregate organization ratings.
+
+**Definition of Done:**
+
+- A review cannot publish without accepted tenancy verification and moderation.
+- Public payloads exclude identity, verification method, documents, exact
+  private dates, and hidden unit.
+- Every moderation action is auditable.
+- Tests cover PII redaction, unsupported accusation, approval, rejection,
+  reporting, and authorization.
+
+**Copy/paste prompt:**
+
+> Implement Task T19 from `tasks.md`. Build the moderator workflow and
+> privacy-preserving public verified-review API/UI. Enforce accepted
+> verification plus moderation before publication, serious-claim escalation,
+> redaction, anonymous display, reporting, and audit history. Do not add owner
+> responses or rating aggregates. Verify T19 and stop.
+
+---
+
+### T20 — Implement verified management ratings
+
+**Goal:** Provide useful owner/manager rating summaries without allowing
+unscoped or low-context reputation scores.
+
+**Scope:**
+
+- Management dimensions from the product spec
+- Aggregate only published, verified, relationship-valid tenant experiences
+- Property and tenancy-period linkage
+- Minimum sample rule from T00
+- Count, property coverage, date range, distribution, recency, and
+  limited-data state
+- Organization profile breakdown and underlying-review access
+
+**Out of scope:** One opaque score, unverified ratings, paid placement, and
+ranking landlords from best to worst.
+
+**Definition of Done:**
+
+- Invalid or uncertain entity-period relationships are excluded or held for
+  review.
+- Aggregate output is reproducible from eligible reviews.
+- Small samples do not produce a misleading average.
+- Distribution and context appear beside any average.
+- Tests cover eligibility, relationship dates, recency, sample threshold,
+  edits, removal, and multiple properties.
+
+**Copy/paste prompt:**
+
+> Implement Task T20 from `tasks.md`. Add verified, tenancy- and
+> property-linked management rating dimensions and transparent organization
+> aggregates. Enforce the entity relationship period and minimum sample rule,
+> show distribution/coverage/recency, and provide limited-data states. Never
+> add context-free ratings, rankings, or one opaque score. Verify T20 and stop.
+
+---
+
+### T21 — Implement corrections, disputes, and audit history
+
+**Goal:** Give tenants, owners, managers, and administrators a fair,
+traceable way to challenge or update material information.
+
+**Scope:**
+
+- CorrectionRequest, OwnerResponse, and AuditLog
+- Field-specific correction, resolution evidence, entity-link correction,
+  review dispute, and profile claim
+- Under-review labels
+- Accept, partially accept, reject, and request-more-information outcomes
+- Owner/manager response policy from T00
+- Public material-change history without sensitive evidence
+
+**Out of scope:** Legal adjudication and automatic deletion based on a
+complainant's disagreement.
+
+**Definition of Done:**
+
+- High-impact data is never silently rewritten.
+- Disputes do not expose reviewer identity or verification details.
+- Resolution proof remains private.
+- Authorization and conflict-of-interest rules are enforced.
+- Tests cover every request type, outcome, visibility state, and audit event.
+
+**Copy/paste prompt:**
+
+> Implement Task T21 from `tasks.md`. Build the complete, auditable correction,
+> resolution-evidence, entity-link, review-dispute, profile-claim, and
+> owner-response workflow defined by T00. Protect private evidence and reviewer
+> identity, show under-review/material-change states, and never silently rewrite
+> high-impact data. Verify T21 and stop.
+
+---
+
+### T22 — Implement questions, resources, and mobile tour mode
+
+**Goal:** Turn report evidence into safe, practical next steps.
+
+**Scope:**
+
+- Deterministic before-you-sign question rules
+- Questions tied to underlying records, rent fields, management, or missing data
+- Centrally managed tenant-resource directory
+- Mobile tour checklist
+- Private tour notes
+- Plain-language "what it says / may mean / does not prove / verify" pattern
+
+**Out of scope:** AI legal conclusions, automatic public posting of notes, and
+lease analysis.
+
+**Definition of Done:**
+
+- Every generated question cites its trigger.
+- Questions are framed as investigation prompts, not legal conclusions.
+- Emergency and official resources are distinguishable and maintainable.
+- Private tour notes are never included in public/share payloads.
+- Rule, content, accessibility, and privacy tests pass.
+
+**Copy/paste prompt:**
+
+> Implement Task T22 from `tasks.md`. Add deterministic evidence-linked
+> before-you-sign questions, centrally managed tenant resources, the
+> plain-language explanation pattern, and a mobile tour checklist with private
+> notes. Do not provide legal conclusions or publish private notes. Verify each
+> question's trigger and all T22 DoD items, update T22, and stop.
+
+---
+
+### T23 — Implement save, compare, and share
+
+**Goal:** Support the real roommate/parent decision workflow during apartment
+hunting.
+
+**Scope:**
+
+- SavedProperty and shortlist states
+- Private asking rent, deadlines, listing URL, tour date, and notes
+- Compare two or three properties
+- Stable public report snapshot/share link with `as of` date
+- Clear changed-since-snapshot notice
+- Share-safe serialization
+
+**Out of scope:** Alerts, public user profiles, and collaborative editing.
+
+**Definition of Done:**
+
+- Compare preserves scope, provenance, freshness, and data confidence.
+- Private notes and deadlines never appear in public links.
+- Shared snapshots do not silently change.
+- Revocation and expiration behavior follow T00 or a new decision record.
+- Save/compare/share authorization, privacy, snapshot, and change tests pass.
+
+**Copy/paste prompt:**
+
+> Implement Task T23 from `tasks.md`. Add authenticated saves and private
+> hunting details, two-to-three-property comparison, and revocable stable
+> public report snapshots with `as of` dates and change notices. Preserve
+> provenance and never expose private notes. Verify authorization, privacy, and
+> snapshot stability, update T23, and stop.
+
+---
+
+### T24 — Implement evidence summaries and data confidence
+
+**Goal:** Produce a transparent decision brief without collapsing unlike
+evidence into one risk score.
+
+**Scope:**
+
+- Evidence-summary labels based on documented deterministic rules
+- Independent data-confidence calculation
+- Components, time window, sample size, source coverage, and version
+- ScoreSnapshot or renamed summary snapshot model
+- Public methodology page with worked fictional examples
+- Recalculation and historical versioning
+
+**Out of scope:** "Safety score," best/worst rankings, hidden formula, and
+machine-learned legal conclusions.
+
+**Definition of Done:**
+
+- Evidence and confidence can move independently.
+- Missing data lowers confidence rather than improving the evidence label.
+- Every output is reproducible from displayed components.
+- Rules are versioned and historical snapshots remain interpretable.
+- Boundary, missing-source, stale-source, single-review, and recalculation tests
+  pass.
+
+**Copy/paste prompt:**
+
+> Implement Task T24 from `tasks.md`. Add separate, deterministic,
+> versioned evidence-summary labels and data-confidence outputs with visible
+> components, time windows, sample sizes, source coverage, methodology, and
+> worked fictional examples. Never create a safety score or hidden combined
+> rank. Prove reproducibility and missing-data behavior, update T24, and stop.
+
+---
+
+### T25 — Complete security, privacy, and abuse hardening
+
+**Goal:** Audit and close cross-cutting risks before real users or records are
+introduced.
+
+**Scope:**
+
+- Threat model and data-flow inventory
+- Authorization audit
+- Rate limiting and abuse detection
+- CSRF, XSS, injection, SSRF, upload, and signed-URL review
+- Secret handling and dependency audit
+- Sensitive-log and analytics audit
+- Retention/deletion/export verification
+- Backup and restore expectations
+- Security headers and production configuration
+
+**Out of scope:** Claiming formal compliance or professional penetration-test
+certification.
+
+**Definition of Done:**
+
+- High-risk findings are fixed or explicitly block release.
+- Automated security regression tests cover critical authorization and data
+  exposure boundaries.
+- Retention and account deletion are exercised end to end.
+- Threat model and remaining accepted risks are documented.
+
+**Copy/paste prompt:**
+
+> Implement Task T25 from `tasks.md`. Perform the cross-cutting threat,
+> authorization, upload, injection, secrets, logging, analytics, retention,
+> deletion, dependency, and production-header audit described there. Fix
+> in-scope findings, add regression tests, and document accepted risks without
+> claiming formal certification. Update T25 and stop.
+
+---
+
+### T26 — Complete accessibility, performance, and observability
+
+**Goal:** Make the core experience usable, fast, and operable under pilot
+conditions.
+
+**Scope:**
+
+- WCAG-oriented keyboard, focus, contrast, labels, error, and screen-reader
+  audit
+- Mobile performance and bundle review
+- API/database query and index review
+- Structured non-sensitive logs, health checks, metrics, and error monitoring
+- Privacy-safe product analytics from the spec
+- Operational runbook for common failures
+
+**Out of scope:** Collecting sensitive analytics or guaranteeing a compliance
+certification.
+
+**Definition of Done:**
+
+- Critical flows work with keyboard and common screen-reader semantics.
+- Agreed performance budgets are documented and met for seeded pilot data.
+- Logs and analytics contain no sensitive review/verification content.
+- Alerts and runbook cover API, database, ingestion, storage, and job failure.
+
+**Copy/paste prompt:**
+
+> Implement Task T26 from `tasks.md`. Audit and improve accessibility,
+> mobile/web performance, API/database behavior, privacy-safe observability,
+> analytics, health checks, and operational documentation. Establish and
+> verify explicit pilot budgets. Do not collect sensitive user or verification
+> data. Update T26 and stop.
+
+---
+
+### T27 — Validate and implement paid decision reports
+
+**Goal:** Validate willingness to pay and, only if supported, implement the
+free-evidence/paid-decision-report model without compromising report trust.
+
+**Scope:**
+
+- Test the single-report and 30-day Housing Hunt Pass offers from the product
+  spec with representative students
+- Document evidence for the selected price and entitlements
+- Paid-report eligibility based only on source coverage and component
+  availability
+- Free versus paid entitlement rules
+- One-time Rental Decision Report
+- Optional 30-day Housing Hunt Pass if validation supports it
+- Stable downloadable/web snapshot, personalized decision brief, questions,
+  cost worksheet, sharing, and monitoring entitlements
+- Hosted payment-provider checkout and webhook handling
+- Purchase, entitlement, refund/credit, receipt, and expiration records
+- Sponsored report credits
+- Pricing, refund, and disclosure pages
+- Privacy-safe monetization analytics
+
+**Out of scope:** Withholding public evidence, landlord advertising, paid
+placement, paid trust badges, recurring auto-renewal, personalized pricing,
+selling user data, and lease-review monetization.
+
+**Definition of Done:**
+
+- Actual research or purchase/reservation evidence supports implementation; if
+  not, payment code is not added and the task is blocked or deferred with
+  findings.
+- Free reports retain every public record, source link, verified review,
+  correction path, confidence indicator, and tenant resource.
+- Paid-report eligibility is independent of whether evidence is positive or
+  negative.
+- Ineligible/insufficient reports cannot be purchased, or are automatically
+  refunded according to the documented policy.
+- Checkout shows exact deliverables, one-time price, monitoring period, data
+  limitations, and refund terms.
+- Payment card data never enters application storage or logs.
+- Webhooks are authenticated, replay-safe, idempotent, and tested.
+- Purchases cannot influence evidence, moderation, search order, ratings, or
+  corrections.
+- Sponsored credits reveal no searched address to a sponsor without explicit
+  user consent.
+- Tests cover purchase, failed payment, duplicate webhook, refund, report
+  eligibility, entitlement expiry, snapshot access, deletion of private notes,
+  and authorization.
+
+**Copy/paste prompt:**
+
+> Implement Task T27 from `tasks.md`. Start by validating the one-time Rental
+> Decision Report and 30-day Housing Hunt Pass offers and prices described in
+> the product spec. Do not invent research findings or build payments without
+> sufficient evidence and an explicit product decision. If validated,
+> implement coverage-based eligibility, hosted one-time checkout,
+> authenticated idempotent webhooks, purchases/entitlements/refunds, stable
+> paid snapshots, sponsored credits, disclosures, and tests. Keep all public
+> evidence and trust functions free; prohibit landlord influence, personalized
+> pricing, recurring auto-renewal, and data sales. Update T27 and stop.
+
+---
+
+### T28 — Prepare and validate the pilot release
+
+**Goal:** Produce a safe, repeatable, limited Berkeley pilot rather than a
+premature broad launch.
+
+**Scope:**
+
+- Seed or ingest the approved initial property set
+- Final data-quality sampling and source-link verification
+- Production environment and migration checklist
+- Terms, privacy, disclaimer, review, correction, and methodology pages
+- Moderator and incident runbooks
+- Smoke and rollback tests
+- Pilot feedback/analytics plan
+- Monetization readiness, pricing disclosure, and free-versus-paid entitlement
+  review
+- Launch readiness review against the product spec's MVP definition
+
+**Out of scope:** Bay Area expansion, native apps, lease AI, listing scraping,
+and guaranteed risk/safety claims.
+
+**Definition of Done:**
+
+- Every MVP requirement is mapped to working evidence or explicitly deferred
+  with user approval.
+- No unapproved data source is ingested or republished.
+- Legal/trust documents are reviewed by the appropriate human owner.
+- Backup, migration, smoke, rollback, moderation, and incident procedures are
+  exercised.
+- Paid reports cannot launch unless T27 validation and payment safety gates are
+  complete; the pilot may remain free if monetization is deferred.
+- Pilot scope, support owner, success metrics, and stop conditions are written.
+
+**Copy/paste prompt:**
+
+> Implement Task T28 from `tasks.md`. Prepare the limited pilot using only
+> approved data sources and the documented property scope. Complete data
+> quality, production, migration, policy, moderation, incident, smoke,
+> rollback, feedback, monetization-safety, and MVP-readiness checks. Paid
+> reports may launch only if T27 is validated and complete; otherwise keep the
+> pilot free. Do not expand geography or product scope. Record any human/legal
+> approvals still required, update T28, and stop.
+
+---
+
+## 7. Progress evidence
+
+Add one row when a task is completed or blocked. Keep entries concise and link
+to detailed documents when useful.
+
+| Task | Date       | Result                                                                                                                                                                                                                                                        | Verification                                                                                                                                                                                                                                                  | Decisions / follow-up                                                                                                                                                                                                                        |
+| ---- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T00  | 2026-07-23 | Complete: 10 indexed ADRs covering product, trust, privacy, freshness, data rights, safety language, architecture, and shared vocabulary                                                                                                                      | Read the complete product spec and inspirations; structural audit verified 10/10 ADRs contain status, owner, decision date, review trigger, context, decision, and consequences; decision index maps every pre-build question; no application code scaffolded | ADRs 0003–0008 are explicitly provisional pending their named data, legal, privacy, security, moderation, or user-research review. T01 and T09 dependencies are satisfied, but their statuses remain unchanged per the T00-only instruction. |
+| T01  | 2026-07-23 | Complete: pnpm/Turbo monorepo with Next.js web, NestJS API, shared TypeScript packages, Prisma, Python ingestion workspace, PostGIS Compose service, environment validation, test tooling, CI, and setup documentation                                        | `pnpm db:generate`, `pnpm db:validate`, `pnpm db:check` against the healthy local PostGIS container, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` pass; Prisma schema contains no product models                         | Next build uses webpack because Turbopack's CSS worker cannot bind its local IPC port in the managed sandbox. The user-authorized sequential workflow proceeded to T02 only after these checks passed.                                       |
+| T02  | 2026-07-23 | Complete: responsive fictional homepage/report prototype with two units, decision brief, evidence/status separation, official records, verified experiences, manager and possible-owner relationships, source coverage, correction notice, and tour checklist | `pnpm check` passes; component tests verify critical evidence labels and unit-scoped switching; browser checks at 390×844 and 1440×1000 verified no mobile overflow, named controls, stable building facts after switching, and no console errors             | All names, addresses, records, sources, and experiences are conspicuously fictional. No backend calls, auth, uploads, real claims, or scoring were added. T03 is now ready for real usability findings; do not invent study results.         |
+
+---
+
+## 8. Decision log
+
+Use this for short cross-task decisions. Put substantial decisions in
+`docs/decisions/`.
+
+| Date       | Task     | Decision                                                       | Reason                                                       | Revisit when                     |
+| ---------- | -------- | -------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------- |
+| 2026-07-23 | Planning | Build sequential vertical slices and keep one task in progress | Reduces scope drift and makes fresh-session handoff reliable | If parallel teams are introduced |
+
+---
+
+## 9. Discovered backlog
+
+New work found during a task belongs here until it is deliberately assigned,
+merged into a future task, or deferred.
+
+| ID    | Found in | Description                                                                        | Suggested task        | Status |
+| ----- | -------- | ---------------------------------------------------------------------------------- | --------------------- | ------ |
+| B-001 | Planning | Resolve the duplicated `Statuses:` heading in the product spec's watchlist section | Documentation cleanup | OPEN   |
+
+---
+
+## 10. Later roadmap — not part of the MVP task sequence
+
+These features require their own planning and must not be pulled into the tasks
+above without explicit approval:
+
+- Lease checker
+- Listing checker
+- Student housing alerts
+- Campus-oriented discovery map
+- Broader personal property watchlist workflow
+- Native mobile application
+- Student-to-student messaging
+- Bay Area expansion
+- Lease-review and listing-checker monetization beyond T27
+- Automated beneficial-ownership conclusions
+- Public rankings of landlords
