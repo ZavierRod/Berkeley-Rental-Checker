@@ -23,6 +23,7 @@ export {
   fictionalRentRecordFixtures,
   seedFictionalEvidence
 } from "./evidence-fixtures.js";
+export { seedFictionalCoverageAndRelationships } from "./coverage-relationship-fixtures.js";
 
 export {
   makeFictionalAddressAliasData,

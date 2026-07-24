@@ -157,17 +157,17 @@ These rules apply across every task:
 | T10 | Build the ingestion and provenance framework              | T04, T09                | COMPLETE  |
 | T11 | Implement official records end to end                     | T07, T10                | COMPLETE  |
 | T12 | Implement rent-regulation information end to end          | T07, T10                | COMPLETE  |
-| T13 | Implement source coverage, freshness, and change history  | T11, T12                | READY     |
-| T14 | Implement owner and management relationships              | T04, T10                | READY     |
-| T15 | Implement organization search and public profiles         | T14                     | NOT READY |
-| T16 | Implement authentication and user foundations             | T01                     | NOT READY |
-| T17 | Implement structured tenant-experience submission         | T07, T16                | NOT READY |
-| T18 | Implement private tenancy verification                    | T17                     | NOT READY |
-| T19 | Implement moderation and public verified reviews          | T18                     | NOT READY |
-| T20 | Implement verified management ratings                     | T15, T19                | NOT READY |
-| T21 | Implement corrections, disputes, and audit history        | T13, T15, T19           | NOT READY |
-| T22 | Implement questions, resources, and mobile tour mode      | T11, T12, T15           | NOT READY |
-| T23 | Implement save, compare, and share                        | T13, T16, T20           | NOT READY |
+| T13 | Implement source coverage, freshness, and change history  | T11, T12                | COMPLETE  |
+| T14 | Implement owner and management relationships              | T04, T10                | COMPLETE  |
+| T15 | Implement organization search and public profiles         | T14                     | COMPLETE  |
+| T16 | Implement authentication and user foundations             | T01                     | COMPLETE  |
+| T17 | Implement structured tenant-experience submission         | T07, T16                | COMPLETE  |
+| T18 | Implement private tenancy verification                    | T17                     | COMPLETE  |
+| T19 | Implement moderation and public verified reviews          | T18                     | COMPLETE  |
+| T20 | Implement verified management ratings                     | T15, T19                | COMPLETE  |
+| T21 | Implement corrections, disputes, and audit history        | T13, T15, T19           | READY     |
+| T22 | Implement questions, resources, and mobile tour mode      | T11, T12, T15           | READY     |
+| T23 | Implement save, compare, and share                        | T13, T16, T20           | READY     |
 | T24 | Implement evidence summaries and data confidence          | T13, T20, T21           | NOT READY |
 | T25 | Complete security, privacy, and abuse hardening           | T18, T21, T24           | NOT READY |
 | T26 | Complete accessibility, performance, and observability    | T23, T24, T25           | NOT READY |
@@ -683,6 +683,26 @@ analysis.
 - Changes preserve previous values and provenance.
 - Tests cover stale, error, partial, removed, and corrected source data.
 
+**Completion evidence (2026-07-23):**
+
+- Added `ReportSnapshot`, `SourceCoverage`, and `EvidenceChangeEvent`
+  persistence, database invariants, null-scope uniqueness, stable fictional
+  fixtures, and idempotent seed coverage.
+- Added shared coverage/change contracts and
+  `GET /api/properties/:propertyId/source-coverage`; property responses use the
+  stored snapshot `asOf` value and calculate staleness against each source's
+  own threshold.
+- Replaced the static coverage summary with property/unit scope, all six
+  coverage states, per-source check/freshness detail, and durable
+  before/after "Since last update" events. No-match, not-checked, error, and
+  unavailable copy explicitly make no clean-property inference.
+- API and report tests cover stable reruns, stale, partial, error, no match,
+  not checked, unavailable, changed, corrected, and removed records with
+  ingestion-run provenance.
+- Verified with `pnpm db:migrate:status` and the full `pnpm check` pipeline
+  (format, lint, strict typecheck, 84 TypeScript tests, 6 Python tests, and
+  production builds).
+
 **Copy/paste prompt:**
 
 > Implement Task T13 from `tasks.md`. Add source-coverage state, per-source
@@ -716,6 +736,28 @@ profile aggregates, and tenant ratings.
 - Possible matches never render as confirmed ownership.
 - Relationship changes are audited.
 - Graph, date-overlap, confidence, and permission tests pass.
+
+**Completion evidence (2026-07-23):**
+
+- Added fictional `Organization`, `Person`, `PropertyRelationship`,
+  `OrganizationRelationship`, and `RelationshipAuditEvent` persistence with
+  subject, confidence, date-range, graph-cycle, and audit-target constraints.
+- Added shared create/review/public graph contracts. Public property and
+  relationship endpoints preserve source, validity, confidence, match method,
+  and current/historical state; rejected edges remain internal and possible
+  edges always say they are not confirmed.
+- Added token-protected internal create, queue, review, and reject endpoints
+  for property and organization relationships plus the basic local
+  `/admin/relationships` interface. Every state transition writes an audit
+  event.
+- Seeded only conspicuously fictional people, organizations, current and
+  historical property links, a parent-company edge, a possible match, and a
+  rejected internal candidate. No public aggregate, rating, real entity
+  conclusion, or real-source connection was added.
+- API/UI tests cover graph output, current versus historical dates,
+  source-reported/possible/rejected handling, confidence and invalid date
+  validation, authorization, audit transitions, public rejected-edge
+  exclusion, and absence of ratings. The full `pnpm check` pipeline passes.
 
 **Copy/paste prompt:**
 
@@ -752,6 +794,25 @@ entity-resolution automation.
 - Possible associations are visually separate from confirmed associations.
 - Search, profile, empty-state, and ambiguity tests pass.
 
+**Completion evidence (2026-07-23):**
+
+- Added normalized organization names and reviewed aliases, PostgreSQL trigram
+  search, exact-name/exact-alias ranking, and fictional fixtures that prove a
+  shared alias can return distinct organizations without silently merging them.
+- Added public search and profile APIs plus `/organizations` and
+  `/organization/[organizationId]`. Profiles show roles, aliases, reviewed
+  current and historical associations, represented units, normalized official
+  record context, confidence, match method, provenance, freshness, coverage,
+  corrections access, and links to underlying properties and records.
+- Confirmed/source-reported associations alone contribute to portfolio totals;
+  possible associations remain separately labeled and excluded. Limited and
+  unknown coverage states are explicit, and no ratings were introduced.
+- Eight organization API tests cover idempotent fixtures, ranking, shared-alias
+  ambiguity, empty search, reviewed metrics, possible-association exclusion,
+  limited data, validation, and not-found behavior. Web tests cover search,
+  ambiguity, empty state, profile evidence links, correction access, limited
+  data, and the absence of ratings. The full `pnpm check` pipeline passes.
+
 **Copy/paste prompt:**
 
 > Implement Task T15 from `tasks.md`. Add owner/management search and public
@@ -786,6 +847,33 @@ identity.
 - Role escalation cannot be performed by a regular user.
 - Session, logout, unauthorized, forbidden, and account lifecycle tests pass.
 - Logs do not expose tokens or sensitive profile fields.
+
+**Completion evidence (2026-07-23):**
+
+- Added a provider boundary with a deliberately local-only development
+  provider, strict normalized registration/login contracts, scrypt password
+  credentials, generic authentication failures, and no role-bearing public
+  registration input.
+- Added User, UserProfile, AuthenticationIdentity, UserSession, and
+  AccountAuditEvent persistence with database constraints. Sessions use random
+  opaque tokens, persist only SHA-256 token hashes, expire and revoke
+  server-side, and use HttpOnly, SameSite=Strict cookies with production Secure
+  enforcement.
+- Added session authentication and server-side role guards for user,
+  moderator, and administrator routes. Property and organization research
+  remains anonymous; regular users cannot grant roles, while administrator
+  role changes are audited.
+- Added private profile update, account export, logout, and deletion. Export
+  omits credential and session hashes; deletion removes identities and the
+  private profile, revokes sessions, and tombstones the account identifier.
+  No review, upload, social-profile, or public reviewer-identity feature was
+  introduced.
+- Eight authentication API tests cover anonymous public access, unauthorized
+  and forbidden responses, strict registration, role-injection rejection,
+  credential and cookie handling, duplicate normalized email, generic login
+  failure, logout/revocation, administrator-only role changes, profile
+  validation, export, expiry, and deletion. Source audit confirms auth code has
+  no logging calls. The full `pnpm check` pipeline passes.
 
 **Copy/paste prompt:**
 
@@ -822,6 +910,30 @@ owner responses.
 - Scope and tenancy period are required and validated.
 - Draft recovery and validation errors work without data loss.
 - Tests cover each scope, invalid relationship, draft, submit, and edit rules.
+
+**Completion evidence (2026-07-23):**
+
+- Added Review and ReviewDetail persistence with database-enforced target,
+  tenancy-period, rent-range, revision, submission-state, and event-context
+  invariants. The model contains no rating, publication, aggregate, upload, or
+  owner-response field.
+- Added strict private APIs for create, list, recover, edit, and submit.
+  Optimistic revisions reject stale saves; submitted records are immutable and
+  remain `PENDING_VERIFICATION`. Owner-filtered not-found responses prevent
+  another user from discovering a review.
+- Unit scope requires a property unit, building scope forbids unit/entity
+  targets, and management scope requires an exact reviewed organization/role
+  relationship overlapping the approximate tenancy. Possible or rejected
+  relationships cannot provide context.
+- Added an authenticated three-step flow and account draft list at
+  `/reviews/new` and `/reviews/[reviewId]/edit`. It saves context and structured
+  events independently, preserves form state after validation/API errors,
+  exposes a recovery link, and labels submission as private and unpublished.
+- Contract, API, and UI tests cover all three scopes, approximate tenancy,
+  current/former rules, invalid units/relationships, structured event
+  conditions, draft recovery, stale writes, submit rules, immutable submitted
+  data, authorization, validation without data loss, and the absence of
+  ratings/publication. The full `pnpm check` pipeline passes.
 
 **Copy/paste prompt:**
 
@@ -861,6 +973,38 @@ moderation decisions.
 - Logs, analytics, and error responses contain no document contents or signed
   URLs.
 
+**Completion evidence (2026-07-23):**
+
+- Added TenancyVerification, one-time VerificationUploadGrant, and
+  content-free VerificationAccessEvent persistence for ADR 0004's provisional
+  proof types. Upload tokens are random, short-lived, single-use, and stored
+  only as SHA-256 hashes.
+- Added a private object-storage interface with an AES-256-GCM encrypted,
+  process-local development adapter. Environment validation forbids that
+  adapter in production, so no unreviewed storage vendor or production
+  approval is implied.
+- The authenticated upload flow enforces a 5 MiB limit, PDF/JPEG/PNG allowlist,
+  strict base64, declared/actual byte equality, and magic-byte matching.
+  Evidence remains inaccessible while scanning; clean evidence is available
+  only through an audited private action to its owner or a
+  moderator/administrator, while malware rejection deletes it immediately.
+- Unauthorized and unknown verification IDs return the same shape. Queue and
+  account-export payloads exclude contents, filenames, storage keys, content
+  hashes, grant tokens, signed URLs, and reviewer identity. Source audit finds
+  no logging calls in review/verification code.
+- Added redaction guidance, private upload UI, scan states, server-side role
+  guards, audited metadata/content access, account-deletion cleanup, and an
+  hourly idempotent retention scheduler with an administrator trigger.
+  Database constraints enforce the provisional 30-day post-decision and
+  90-day post-upload ceilings plus explicit extension metadata.
+- Deletion removes the object, upload grants, storage key, content type, byte
+  size, upload timestamp, and content hash. Eleven API security/retention tests
+  cover type/size/signature rejection, one-time grants, scan gating, identical
+  anti-enumeration errors, role authorization, audit minimization, malware
+  deletion, retention ceilings, idempotent reruns, safe export, and account
+  deletion. Twelve migrations are current, and the full `pnpm check` pipeline
+  passes.
+
 **Copy/paste prompt:**
 
 > Implement Task T18 from `tasks.md`. Add privacy-minimizing tenancy
@@ -896,6 +1040,29 @@ privacy protection.
 - Every moderation action is auditable.
 - Tests cover PII redaction, unsupported accusation, approval, rejection,
   reporting, and authorization.
+
+**Completion evidence (2026-07-23):**
+
+- Added separate tenancy-verification decisions and review-moderation states,
+  a restricted moderator queue, serious-claim/PII flags, senior escalation,
+  approve/redact/change/reject/remove actions, and immutable action history.
+- Publication is a distinct privacy-minimized snapshot. Database and service
+  gates require an accepted tenancy verification plus a published moderation
+  state. Public payloads contain a pseudonym and year-only tenancy period, omit
+  account/document/verification details and exact dates, and honor the
+  reviewer’s hidden-unit choice.
+- Added anonymous public property/organization review APIs and UI, explicit
+  empty/error states, claim-status language, and private review reporting.
+  Verification is labeled as tenancy verification rather than validation of
+  every allegation.
+- Integration tests cover role authorization, both publication gates, PII
+  redaction, unsupported serious accusations, senior escalation, approval,
+  rejection, reporting, removal, hidden units, date coarsening, payload
+  privacy, and audit history. UI tests cover public rendering, empty states,
+  and reporting.
+- ADR 0008 remains provisional and production launch still requires its legal
+  and Trust Operations review. See
+  `docs/moderated-reviews-and-ratings.md`.
 
 **Copy/paste prompt:**
 
@@ -934,6 +1101,29 @@ ranking landlords from best to worst.
 - Distribution and context appear beside any average.
 - Tests cover eligibility, relationship dates, recency, sample threshold,
   edits, removal, and multiple properties.
+
+**Completion evidence (2026-07-23):**
+
+- Added all eight product-spec management dimensions with 1–5 validation and a
+  database trigger forbidding ratings without management, organization, role,
+  property, and tenancy context. Building/unit experiences cannot carry
+  organization ratings.
+- Aggregates use only published, unremoved reviews with accepted verification
+  and a `CONFIRMED`, role-matching organization/property relationship that
+  overlaps the approximate tenancy. Source-reported, possible, rejected,
+  expired, and non-overlapping relationships are excluded.
+- Organization output/UI shows each dimension separately with count,
+  represented-property coverage, tenancy date range, publication recency,
+  1–5 distribution, explicit relationship exclusions, methodology, and
+  underlying public reviews. No ranking or combined organization score exists.
+- T00 did not actually choose the numeric minimum referenced by T20. A
+  documented provisional, configurable default of three is used; averages and
+  aggregate distributions are suppressed below it while limited-data context
+  remains visible.
+- API tests prove eligibility, relationship-period changes, the threshold,
+  reproducible dimensions/distributions, removal recalculation, recency, and
+  multiple-property coverage. UI tests prove suppression and contextual
+  display. See `docs/moderated-reviews-and-ratings.md`.
 
 **Copy/paste prompt:**
 
@@ -1287,6 +1477,10 @@ to detailed documents when useful.
 | T10  | 2026-07-23 | Complete: provenance persistence, versioned Python adapter contract, authenticated fictional-only ingestion boundary, canonical idempotency, dry-run preview, bounded retries, structured errors/metrics, and synthetic adapter                                          | Five migrations are current; API tests prove same-job rerun, unchanged rerun, update, malformed partial success, terminal failure, provenance, auth, real-source rejection, and zero-mutation dry-run; six Python contract/retry/sink tests and full `pnpm check` pass     | No real adapter or official record was connected. Raw JSON retention is enabled only for the synthetic fixture; all future real integrations remain disabled behind T09 field/access approval and a new source-specific boundary.                                                                                                                      |
 | T11  | 2026-07-23 | Complete: fictional OfficialRecord persistence and provenance, exact active/resolved/unknown status contract, severity and property/unit scope, idempotent fixture import, grouped API, historical timeline, source links, and freshness treatment                       | Fixture importer run twice without duplicates; API tests cover all statuses, missing dates, grouping, timeline, scope, source/retrieval metadata, and retained resolved history; UI tests and browser inspection verify exact labels and no inferred status                | All records are conspicuously synthetic and linked to fictional DataSource/IngestionRun provenance. No real official source, combined score, or clean-history inference was added.                                                                                                                                                                     |
 | T12  | 2026-07-23 | Complete: fictional unit-scoped RentRecord persistence/API/UI with four coverage values, five explicit field states, source/freshness metadata, required legal-scope disclaimer, and official Rent Board verification link                                               | Database and Zod checks enforce money/date state consistency and nonnegative money; API/UI tests prove different coverage and fields for two units, building/unknown-unit isolation, explicit blank/unavailable/not-applicable/unknown rendering, and source metadata      | No Rent Board automation, lease analysis, legal-rent conclusion, or negative inference from blanks was added. The report distinguishes what the fictional source says, may mean, does not prove, and where users should verify.                                                                                                                        |
+| T17  | 2026-07-23 | Complete: private property-linked Review/ReviewDetail persistence and authenticated three-step draft/edit/submit flow with explicit unit, building, or reviewed management scope and event-oriented structured answers                                                   | Contract/API/UI tests cover all scopes, tenancy rules, invalid unit/entity context, stale revisions, recovery, preserved validation input, private submission, immutable submitted state, authorization, and no ratings/publication; full `pnpm check` passes              | Submitted experiences stop at private `PENDING_VERIFICATION`. No public review endpoint, upload model in the T17 boundary, aggregate, rating, owner response, or moderation decision was added.                                                                                                                                                        |
+| T18  | 2026-07-23 | Complete: private verification metadata, encrypted development storage abstraction, hashed one-time upload grants, validation, redaction guidance, scan states, least-privilege access, audit, and automatic minimized deletion                                          | Eleven security/retention API tests cover anti-enumeration, role access, type/size/magic bytes, grant reuse, scan gating/rejection, content-free audit/export, 30/90-day constraints, idempotent retention, and account deletion; 12 migrations and full `pnpm check` pass | ADR 0004 remains provisional. Process-local storage is forbidden in production; a reviewed encrypted provider and legal/security approval remain required. No public URL, parsing/extraction, analytics, tenancy decision, or document reuse was added.                                                                                                |
+| T19  | 2026-07-23 | Complete: two-gate verified moderation workflow, safety escalation/redaction, anonymous privacy-minimized publication snapshots, public property/organization review UI/API, reporting, removal, and append-only audit history                                           | API/UI tests cover authorization, verification gate, moderation gate, PII, serious claims, escalation, approval, rejection, reporting, hidden unit, coarsened dates, removal, and public payload exclusions; migration constraints and full checks pass                    | ADR 0008 remains provisional; public launch requires legal and Trust Operations approval. Tenancy verification is never presented as verification of each allegation. No owner responses or rating aggregate was introduced within the T19 layer.                                                                                                      |
+| T20  | 2026-07-23 | Complete: eight property/tenancy-linked management dimensions and transparent organization aggregates with confirmed relationship-period eligibility, sample suppression, distributions, property coverage, recency, date range, exclusions, and underlying reviews      | API tests cover eligibility, relationship-date changes, minimum threshold, reproducibility, removal, recency, and multiple properties; UI tests cover limited-data suppression and dimension context; schema triggers reject unscoped ratings and full checks pass         | T00 omitted the numeric minimum that T20 referenced. The provisional configurable default is 3 (allowed 3–20); averages/distributions stay suppressed below it pending privacy/statistical/legal review. No opaque score, ranking, paid placement, or context-free rating exists.                                                                      |
 
 ---
 
@@ -1295,12 +1489,13 @@ to detailed documents when useful.
 Use this for short cross-task decisions. Put substantial decisions in
 `docs/decisions/`.
 
-| Date       | Task     | Decision                                                          | Reason                                                                                    | Revisit when                             |
-| ---------- | -------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------- |
-| 2026-07-23 | Planning | Build sequential vertical slices and keep one task in progress    | Reduces scope drift and makes fresh-session handoff reliable                              | If parallel teams are introduced         |
-| 2026-07-23 | T04      | Proceed while T03 remains blocked; do not synthesize placeholders | User explicitly authorized filling usability notes later so core schema work can continue | Before any T03-backed prototype revision |
-| 2026-07-23 | T09      | Approve no real source from desk research alone                   | Dataset-level terms and exact republication/retention rights remain unresolved            | Written owner/reviewer answers arrive    |
-| 2026-07-23 | T10      | Expose only a fictional authenticated ingestion endpoint          | Proves the framework without turning generic infrastructure into real-source permission   | A specific source is human-approved      |
+| Date       | Task     | Decision                                                          | Reason                                                                                                           | Revisit when                                                                  |
+| ---------- | -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 2026-07-23 | Planning | Build sequential vertical slices and keep one task in progress    | Reduces scope drift and makes fresh-session handoff reliable                                                     | If parallel teams are introduced                                              |
+| 2026-07-23 | T04      | Proceed while T03 remains blocked; do not synthesize placeholders | User explicitly authorized filling usability notes later so core schema work can continue                        | Before any T03-backed prototype revision                                      |
+| 2026-07-23 | T09      | Approve no real source from desk research alone                   | Dataset-level terms and exact republication/retention rights remain unresolved                                   | Written owner/reviewer answers arrive                                         |
+| 2026-07-23 | T10      | Expose only a fictional authenticated ingestion endpoint          | Proves the framework without turning generic infrastructure into real-source permission                          | A specific source is human-approved                                           |
+| 2026-07-23 | T20      | Use a configurable provisional minimum sample of three            | T00 did not select the numeric threshold referenced by T20; suppression is safer than inventing a public average | Before production after privacy, statistical, legal, and user-research review |
 
 ---
 

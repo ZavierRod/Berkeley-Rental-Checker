@@ -89,6 +89,42 @@ paths:
                 $ref: "#/components/schemas/OfficialRecordsResponse"
         "404":
           description: Fictional property not found
+  /api/properties/{propertyId}/source-coverage:
+    get:
+      operationId: getPropertySourceCoverage
+      summary: Get stable fictional source coverage and change history
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Snapshot-bound source states, freshness, and changes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceCoverageResponse"
+        "404":
+          description: Fictional property not found
+  /api/properties/{propertyId}/relationships:
+    get:
+      operationId: getPropertyRelationships
+      summary: Get the public fictional owner and management graph
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Current and historical non-rejected relationship edges
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelationshipGraphResponse"
+        "404":
+          description: Fictional property not found
   /api/properties/{propertyId}/units/{unitId}/rent-record:
     get:
       operationId: getUnitRentRecord
@@ -111,6 +147,458 @@ paths:
                 $ref: "#/components/schemas/RentRecordResponse"
         "404":
           description: Fictional property or matching unit not found
+  /api/organizations/search:
+    get:
+      operationId: searchOrganizations
+      summary: Search fictional reviewed organization names and aliases
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 120 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 10, default: 8 }
+      responses:
+        "200":
+          description: Distinct ranked organization and alias matches
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationSearchResponse"
+        "400":
+          description: Invalid search input
+  /api/organizations/{organizationId}:
+    get:
+      operationId: getOrganizationProfile
+      summary: Get a sourced fictional organization profile
+      parameters:
+        - in: path
+          name: organizationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Reviewed and possible associations with normalized context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicOrganizationProfile"
+        "404":
+          description: Fictional organization not found
+  /api/auth/local/register:
+    post:
+      operationId: registerLocalAccount
+      summary: Create a local development account and HttpOnly session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocalRegisterInput"
+      responses:
+        "201":
+          description: Authenticated private account
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "400":
+          description: Invalid or unexpected input
+        "409":
+          description: Account already exists
+  /api/auth/local/login:
+    post:
+      operationId: loginLocalAccount
+      summary: Authenticate and create an HttpOnly session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 320 }
+                password: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        "201":
+          description: Authenticated private account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "401":
+          description: Generic invalid credentials
+  /api/auth/session:
+    get:
+      operationId: getAuthenticatedSession
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Current private session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "401":
+          description: Missing, expired, or revoked session
+  /api/auth/logout:
+    post:
+      operationId: logoutSession
+      security: [{ sessionCookie: [] }]
+      responses:
+        "201":
+          description: Session revoked and cookie cleared
+        "401":
+          description: Valid session required
+  /api/account:
+    get:
+      operationId: getPrivateAccount
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Private account and profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticatedUser"
+        "401":
+          description: Valid session required
+    delete:
+      operationId: deletePrivateAccount
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Credentials/profile removed and all sessions revoked
+        "401":
+          description: Valid session required
+  /api/account/profile:
+    patch:
+      operationId: updatePrivateProfile
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Updated private profile
+        "400":
+          description: Invalid or unexpected profile field
+        "401":
+          description: Valid session required
+  /api/account/export:
+    get:
+      operationId: exportPrivateAccount
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Account/profile/session metadata without secrets
+        "401":
+          description: Valid session required
+  /api/reviews:
+    get:
+      operationId: listPrivateReviews
+      summary: List only the authenticated user's private experiences
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Private drafts and submitted experiences
+        "401":
+          description: Valid session required
+    post:
+      operationId: createPrivateReview
+      summary: Create a property-linked private tenant-experience draft
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewInput" }
+      responses:
+        "201":
+          description: Private draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivateReview" }
+        "400":
+          description: Invalid scope or tenancy input
+        "401":
+          description: Valid session required
+        "422":
+          description: Property, unit, or reviewed relationship is invalid
+  /api/reviews/{reviewId}:
+    parameters:
+      - in: path
+        name: reviewId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getPrivateReview
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Owner's private experience
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivateReview" }
+        "404":
+          description: Unknown or inaccessible review
+    patch:
+      operationId: savePrivateReview
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/ReviewInput" }
+                - type: object
+                  required: [revision]
+                  properties:
+                    revision: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Saved private draft
+        "409":
+          description: Stale revision or already submitted
+  /api/reviews/{reviewId}/submit:
+    post:
+      operationId: submitPrivateReview
+      summary: Move a private draft to pending verification
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: reviewId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Private pending-verification experience
+        "409":
+          description: Stale revision or already submitted
+        "422":
+          description: A structured event answer is required
+  /api/reviews/{reviewId}/verifications:
+    post:
+      operationId: initiatePrivateVerification
+      summary: Issue a one-time private upload grant
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: reviewId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proofType, contentType, sizeBytes]
+              properties:
+                proofType: { $ref: "#/components/schemas/ProofType" }
+                contentType:
+                  enum: [application/pdf, image/jpeg, image/png]
+                sizeBytes:
+                  type: integer
+                  minimum: 1
+                  maximum: 5242880
+      responses:
+        "201":
+          description: Metadata, redaction guidance, and a 15-minute grant
+        "404":
+          description: Unknown or inaccessible review
+  /api/verifications/{verificationId}/upload:
+    post:
+      operationId: uploadPrivateVerification
+      summary: Complete a one-time validated private upload
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: verificationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Private evidence pending malware scan
+        "404":
+          description: Unknown verification or invalid/expired grant
+        "422":
+          description: Declared size or magic-byte type mismatch
+  /api/verifications/{verificationId}:
+    get:
+      operationId: getPrivateVerificationMetadata
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: verificationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Owner or authorized verifier metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivateVerification" }
+        "404":
+          description: Unknown or inaccessible verification
+  /api/verifications/{verificationId}/private-content:
+    post:
+      operationId: accessPrivateVerificationContent
+      summary: Retrieve clean evidence through an audited private action
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: verificationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Private base64 content for the owner or verifier
+        "404":
+          description: Unknown or inaccessible verification
+        "409":
+          description: Evidence is unscanned, rejected, deleted, or unavailable
+  /api/internal/verifications:
+    get:
+      operationId: listPrivateVerificationQueue
+      summary: List minimal metadata for moderators and administrators
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Content-free private verification queue
+        "403":
+          description: Moderator or administrator role required
+  /api/internal/verifications/{verificationId}/scan:
+    patch:
+      operationId: updatePrivateVerificationScan
+      summary: Record a clean or rejected malware scan result
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: verificationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Updated scan state; rejected content is deleted
+        "403":
+          description: Moderator or administrator role required
+  /api/internal/verifications/retention/run:
+    post:
+      operationId: runPrivateVerificationRetention
+      summary: Idempotently delete evidence whose retention deadline passed
+      security: [{ sessionCookie: [] }]
+      responses:
+        "201":
+          description: Deletion count and evaluation time
+        "403":
+          description: Administrator role required
+  /api/properties/{propertyId}/reviews:
+    get:
+      operationId: listPublishedPropertyReviews
+      summary: List anonymous, verified, moderated property reviews
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Privacy-minimized public review snapshots
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicReviewList" }
+  /api/organizations/{organizationId}/reviews:
+    get:
+      operationId: listPublishedOrganizationReviews
+      summary: List underlying published management experiences
+      parameters:
+        - in: path
+          name: organizationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Published management experiences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicReviewList" }
+  /api/organizations/{organizationId}/ratings:
+    get:
+      operationId: getManagementRatingDimensions
+      summary: Get relationship-period-qualified management dimensions
+      parameters:
+        - in: path
+          name: organizationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Transparent aggregate or limited-data state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagementRatingAggregate" }
+  /api/reviews/{reviewId}/reports:
+    post:
+      operationId: reportPublishedReview
+      summary: Privately report a published review
+      parameters:
+        - in: path
+          name: reviewId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, details]
+              properties:
+                category:
+                  enum:
+                    [
+                      PERSONAL_INFORMATION,
+                      THREAT_OR_HARASSMENT,
+                      UNSUPPORTED_ACCUSATION,
+                      NOT_RELEVANT,
+                      OTHER
+                    ]
+                details: { type: string, minLength: 10, maxLength: 1000 }
+      responses:
+        "201": { description: Private report accepted }
+  /api/admin/reviews/pending:
+    get:
+      operationId: listModerationQueue
+      summary: List reviews requiring restricted moderation
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200": { description: Queue, safety flags, and audit history }
+        "403": { description: Moderator role required }
+  /api/admin/reviews/{reviewId}/actions:
+    post:
+      operationId: moderateReview
+      summary: Apply an auditable moderation action
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: reviewId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModerationActionInput"
+      responses:
+        "201": { description: Action recorded }
+        "403": { description: Role or escalation authorization failed }
+        "409": { description: Publication gate failed }
   /api/research-requests:
     post:
       operationId: createResearchRequest
@@ -139,7 +627,91 @@ paths:
         "429":
           description: Anonymous client rate limit reached
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: brc_session
   schemas:
+    PublicReviewList:
+      type: object
+      required: [reviews]
+      properties:
+        reviews:
+          type: array
+          items: { $ref: "#/components/schemas/PublicVerifiedReview" }
+    PublicVerifiedReview:
+      type: object
+      description: >-
+        Excludes account identity, verification method/document, exact private
+        dates, rent, roommate count, and any reviewer-hidden unit.
+      required:
+        [
+          id,
+          anonymousDisplayName,
+          scope,
+          publicTenancyPeriod,
+          details,
+          ratings,
+          publishedAt,
+          verificationLabel
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        anonymousDisplayName: { type: string }
+        scope: { enum: [UNIT, BUILDING, MANAGEMENT] }
+        publicTenancyPeriod: { type: object }
+        unit: { type: [object, "null"] }
+        details: { type: array, items: { type: object } }
+        ratings: { type: array, items: { type: object } }
+        publishedAt: { type: string, format: date-time }
+        verificationLabel: { const: "Tenancy verified; claims moderated" }
+    ManagementRatingAggregate:
+      type: object
+      description: >-
+        Separate dimensions with eligibility, coverage, recency, distribution,
+        and minimum-sample context; never a combined score or ranking.
+      required:
+        [
+          organizationId,
+          eligibleReviewCount,
+          excludedRelationshipReviewCount,
+          propertyCoverageCount,
+          limitedData,
+          dimensions,
+          methodology,
+          underlyingReviews
+        ]
+      properties:
+        organizationId: { type: string, format: uuid }
+        eligibleReviewCount: { type: integer, minimum: 0 }
+        excludedRelationshipReviewCount: { type: integer, minimum: 0 }
+        propertyCoverageCount: { type: integer, minimum: 0 }
+        limitedData: { type: boolean }
+        dimensions: { type: array, items: { type: object } }
+        methodology: { type: object }
+        underlyingReviews:
+          type: array
+          items: { $ref: "#/components/schemas/PublicVerifiedReview" }
+    ModerationActionInput:
+      type: object
+      required: [action, note]
+      properties:
+        action:
+          enum:
+            [
+              ACCEPT_VERIFICATION,
+              REJECT_VERIFICATION,
+              APPROVE,
+              APPROVE_WITH_REDACTIONS,
+              REQUEST_CHANGES,
+              REJECT,
+              ESCALATE,
+              REMOVE
+            ]
+        note: { type: string, minLength: 3, maxLength: 1000 }
+        verificationId: { type: [string, "null"], format: uuid }
+        redactions: { type: array, items: { type: object } }
     DemoFields:
       type: object
       required: [demoData, demoNotice]
@@ -198,13 +770,17 @@ components:
             - id
             - address
             - aliases
+            - asOf
+            - changes
             - isFictional
             - neighborhood
             - officialRecords
             - parcelNumber
             - propertyType
+            - relationshipGraph
             - scope
             - sourceReviewedAt
+            - sourceCoverage
             - unitCount
             - units
             - yearBuilt
@@ -234,6 +810,13 @@ components:
                     type: string
                   source:
                     type: string
+            asOf:
+              type: string
+              format: date-time
+            changes:
+              type: array
+              items:
+                $ref: "#/components/schemas/EvidenceChange"
             isFictional:
               const: true
             neighborhood:
@@ -246,6 +829,8 @@ components:
               type: [string, "null"]
             propertyType:
               type: [string, "null"]
+            relationshipGraph:
+              $ref: "#/components/schemas/PublicRelationshipGraph"
             scope:
               type: object
               required: [type, propertyId]
@@ -258,6 +843,10 @@ components:
             sourceReviewedAt:
               type: [string, "null"]
               format: date-time
+            sourceCoverage:
+              type: array
+              items:
+                $ref: "#/components/schemas/SourceCoverage"
             unitCount:
               type: [integer, "null"]
             units:
@@ -266,6 +855,224 @@ components:
                 $ref: "#/components/schemas/PublicUnit"
             yearBuilt:
               type: [integer, "null"]
+    SourceCoverage:
+      type: object
+      required:
+        [
+          state,
+          statusDetail,
+          checkedAt,
+          lastSuccessfulAt,
+          sourceUpdatedAt,
+          recordsFound,
+          errorCode,
+          isStale,
+          scope,
+          source
+        ]
+      properties:
+        state:
+          enum:
+            [FOUND, NO_MATCHING_DATA, PARTIAL, UNAVAILABLE, NOT_CHECKED, ERROR]
+        statusDetail: { type: string }
+        checkedAt: { type: [string, "null"], format: date-time }
+        lastSuccessfulAt: { type: [string, "null"], format: date-time }
+        sourceUpdatedAt: { type: [string, "null"], format: date-time }
+        recordsFound: { type: [integer, "null"], minimum: 0 }
+        errorCode: { type: [string, "null"] }
+        isStale: { type: [boolean, "null"] }
+        scope: { type: object }
+        source: { type: object }
+    EvidenceChange:
+      type: object
+      required:
+        [
+          id,
+          changeType,
+          summary,
+          before,
+          after,
+          observedAt,
+          previousIngestionRunId,
+          currentIngestionRunId,
+          parserVersion,
+          scope,
+          source
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        changeType: { enum: [ADDED, CHANGED, REMOVED, CORRECTED] }
+        summary: { type: string }
+        before: { type: [object, "null"] }
+        after: { type: [object, "null"] }
+        observedAt: { type: string, format: date-time }
+        previousIngestionRunId: { type: [string, "null"], format: uuid }
+        currentIngestionRunId: { type: [string, "null"], format: uuid }
+        parserVersion: { type: string }
+        scope: { type: object }
+        source: { type: object }
+    PublicRelationshipGraph:
+      type: object
+      required: [propertyRelationships, organizationRelationships]
+      properties:
+        propertyRelationships:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicRelationship"
+        organizationRelationships:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicRelationship"
+    PublicRelationship:
+      type: object
+      required:
+        [
+          id,
+          role,
+          reviewState,
+          matchMethod,
+          confidence,
+          isCurrent,
+          source,
+          validity,
+          wording
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string }
+        reviewState: { enum: [CONFIRMED, SOURCE_REPORTED, POSSIBLE] }
+        matchMethod: { type: string }
+        confidence: { type: [number, "null"], minimum: 0, maximum: 1 }
+        isCurrent: { type: boolean }
+        source: { type: object }
+        validity: { type: object }
+        wording: { type: string }
+    SourceCoverageResponse:
+      type: object
+      required: [asOf, changes, coverage, demoData, propertyId]
+      properties:
+        asOf: { type: string, format: date-time }
+        changes:
+          type: array
+          items: { $ref: "#/components/schemas/EvidenceChange" }
+        coverage:
+          type: array
+          items: { $ref: "#/components/schemas/SourceCoverage" }
+        demoData: { const: true }
+        propertyId: { type: string, format: uuid }
+    RelationshipGraphResponse:
+      type: object
+      required: [asOf, data, demoData, propertyId]
+      properties:
+        asOf: { type: string, format: date-time }
+        data: { $ref: "#/components/schemas/PublicRelationshipGraph" }
+        demoData: { const: true }
+        propertyId: { type: string, format: uuid }
+    OrganizationSearchResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                id,
+                displayName,
+                matchedName,
+                matchKind,
+                matchExplanation,
+                aliases,
+                roles,
+                reviewedAssociationCount,
+                possibleAssociationCount,
+                similarity
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              displayName: { type: string }
+              matchedName: { type: string }
+              matchKind: { enum: [EXACT_NAME, ALIAS, CLOSE_MATCH] }
+              matchExplanation: { type: string }
+              aliases: { type: array, items: { type: string } }
+              roles: { type: array, items: { type: string } }
+              reviewedAssociationCount: { type: integer, minimum: 0 }
+              possibleAssociationCount: { type: integer, minimum: 0 }
+              similarity: { type: number, minimum: 0, maximum: 1 }
+        meta:
+          type: object
+          required: [demoData, query, normalizedQuery, resultCount]
+          properties:
+            demoData: { const: true }
+            query: { type: string }
+            normalizedQuery: { type: string }
+            resultCount: { type: integer, minimum: 0 }
+    PublicOrganizationProfile:
+      type: object
+      required:
+        [
+          id,
+          displayName,
+          legalName,
+          aliases,
+          roles,
+          portfolio,
+          officialRecordContext,
+          reviewedAssociations,
+          possibleAssociations,
+          lastReviewedAt,
+          correctionUrl,
+          asOf,
+          demoData
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        legalName: { type: string }
+        aliases: { type: array, items: { type: object } }
+        roles: { type: array, items: { type: string } }
+        portfolio: { type: object }
+        officialRecordContext: { type: object }
+        reviewedAssociations:
+          type: array
+          items: { type: object }
+        possibleAssociations:
+          type: array
+          items: { type: object }
+        lastReviewedAt: { type: [string, "null"], format: date-time }
+        correctionUrl: { type: string }
+        asOf: { type: string, format: date-time }
+        demoData: { const: true }
+    LocalRegisterInput:
+      type: object
+      additionalProperties: false
+      required: [displayName, email, password]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 320 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    AuthenticatedUser:
+      type: object
+      required: [id, email, role, status, profile]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { enum: [USER, MODERATOR, ADMINISTRATOR] }
+        status: { const: ACTIVE }
+        profile:
+          type: object
+          required: [displayName, locale]
+          properties:
+            displayName: { type: string }
+            locale: { type: string }
+    SessionResponse:
+      type: object
+      required: [authenticated, user]
+      properties:
+        authenticated: { const: true }
+        user:
+          $ref: "#/components/schemas/AuthenticatedUser"
     PropertySearchResult:
       allOf:
         - $ref: "#/components/schemas/DemoFields"
@@ -467,6 +1274,223 @@ components:
               type: boolean
         message:
           type: string
+    ReviewInput:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          propertyId,
+          scope,
+          unitId,
+          organizationId,
+          organizationRole,
+          tenancyStartMonth,
+          tenancyEndMonth,
+          tenantStatus,
+          unitType,
+          monthlyRentMinimumCents,
+          monthlyRentMaximumCents,
+          roommateCount,
+          details
+        ]
+      properties:
+        propertyId: { type: string, format: uuid }
+        scope: { enum: [UNIT, BUILDING, MANAGEMENT] }
+        unitId: { type: [string, "null"], format: uuid }
+        organizationId: { type: [string, "null"], format: uuid }
+        organizationRole:
+          type: [string, "null"]
+          enum: [LEGAL_OWNER, MAILING_OWNER, LLC, MANAGER, LEASING_AGENT, null]
+        tenancyStartMonth:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        tenancyEndMonth:
+          type: [string, "null"]
+        tenantStatus: { enum: [CURRENT, FORMER] }
+        unitType: { type: [string, "null"], maxLength: 80 }
+        monthlyRentMinimumCents:
+          type: [integer, "null"]
+          minimum: 0
+        monthlyRentMaximumCents:
+          type: [integer, "null"]
+          minimum: 0
+        roommateCount:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 50
+        details:
+          type: array
+          maxItems: 40
+          items: { $ref: "#/components/schemas/ReviewDetail" }
+    ReviewDetail:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          category,
+          question,
+          eventOccurred,
+          frequency,
+          reportedToManagement,
+          responseSpeed,
+          resolution,
+          recurred,
+          eventScope,
+          comment
+        ]
+      properties:
+        category:
+          enum:
+            [
+              MAINTENANCE,
+              UNIT_CONDITION,
+              FINANCIAL,
+              LEASE_AND_MANAGEMENT,
+              STUDENT_LIVING
+            ]
+        question: { type: string }
+        eventOccurred: { type: boolean }
+        frequency:
+          type: [string, "null"]
+          enum: [ONCE, OCCASIONAL, RECURRING, CONTINUOUS, UNKNOWN, null]
+        reportedToManagement:
+          type: [string, "null"]
+          enum: [NOT_APPLICABLE, NOT_REPORTED, REPORTED, null]
+        responseSpeed:
+          type: [string, "null"]
+        resolution:
+          type: [string, "null"]
+        recurred:
+          type: [boolean, "null"]
+        eventScope:
+          type: [string, "null"]
+          enum: [UNIT, BUILDING, MANAGEMENT, UNKNOWN, null]
+        comment:
+          type: [string, "null"]
+          maxLength: 1500
+    PrivateReview:
+      type: object
+      required:
+        [
+          id,
+          property,
+          unit,
+          organization,
+          scope,
+          status,
+          tenantStatus,
+          tenancyStartMonth,
+          tenancyEndMonth,
+          unitType,
+          monthlyRentMinimumCents,
+          monthlyRentMaximumCents,
+          roommateCount,
+          details,
+          revision,
+          createdAt,
+          updatedAt,
+          submittedAt
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        property:
+          type: object
+          required: [id, address]
+          properties:
+            id: { type: string, format: uuid }
+            address: { type: string }
+        unit:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [id, label]
+              properties:
+                id: { type: string, format: uuid }
+                label: { type: string }
+        organization:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [id, name, role]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                role: { type: string }
+        scope: { enum: [UNIT, BUILDING, MANAGEMENT] }
+        status:
+          enum:
+            [
+              DRAFT,
+              PENDING_VERIFICATION,
+              PENDING_MODERATION,
+              CHANGES_REQUESTED,
+              ESCALATED,
+              PUBLISHED,
+              REJECTED,
+              REMOVED
+            ]
+        tenantStatus: { enum: [CURRENT, FORMER] }
+        tenancyStartMonth: { type: string }
+        tenancyEndMonth: { type: [string, "null"] }
+        unitType: { type: [string, "null"] }
+        monthlyRentMinimumCents: { type: [integer, "null"] }
+        monthlyRentMaximumCents: { type: [integer, "null"] }
+        roommateCount: { type: [integer, "null"] }
+        details:
+          type: array
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/ReviewDetail" }
+              - type: object
+                required: [id]
+                properties:
+                  id: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        submittedAt: { type: [string, "null"], format: date-time }
+    ProofType:
+      description: >-
+        MODERATOR_APPROVED_OTHER is reserved but rejected until a documented
+        moderator approval workflow exists.
+      enum:
+        [
+          REDACTED_LEASE,
+          REDACTED_UTILITY_BILL,
+          REDACTED_RENT_RECEIPT,
+          REDACTED_OFFICIAL_MAIL,
+          MODERATOR_APPROVED_OTHER
+        ]
+    PrivateVerification:
+      type: object
+      required:
+        [
+          id,
+          reviewId,
+          proofType,
+          status,
+          malwareScanStatus,
+          contentType,
+          byteSize,
+          uploadedAt,
+          deleteAfter,
+          deletedAt,
+          createdAt
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        reviewId: { type: string, format: uuid }
+        proofType: { $ref: "#/components/schemas/ProofType" }
+        status:
+          enum: [AWAITING_UPLOAD, PENDING_SCAN, PENDING_REVIEW, DELETED]
+        malwareScanStatus: { enum: [PENDING, CLEAN, REJECTED] }
+        decision: { enum: [PENDING, ACCEPTED, REJECTED] }
+        contentType: { type: [string, "null"] }
+        byteSize: { type: [integer, "null"] }
+        uploadedAt: { type: [string, "null"], format: date-time }
+        deleteAfter: { type: string, format: date-time }
+        deletedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
     ValidationError:
       allOf:
         - $ref: "#/components/schemas/DemoFields"

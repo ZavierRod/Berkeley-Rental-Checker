@@ -76,6 +76,222 @@ enum RentFieldState {
   UNKNOWN
 }
 
+enum SourceCoverageState {
+  FOUND
+  NO_MATCHING_DATA
+  PARTIAL
+  UNAVAILABLE
+  NOT_CHECKED
+  ERROR
+}
+
+enum EvidenceChangeType {
+  ADDED
+  CHANGED
+  REMOVED
+  CORRECTED
+}
+
+enum RelationshipReviewState {
+  CONFIRMED
+  SOURCE_REPORTED
+  POSSIBLE
+  REJECTED
+}
+
+enum RelationshipMatchMethod {
+  DIRECT_OFFICIAL_RECORD
+  EXACT_IDENTIFIER
+  NAME_AND_ADDRESS
+  SELF_REPORTED
+  MANUAL_REVIEW
+  OTHER
+}
+
+enum PropertyRelationshipRole {
+  LEGAL_OWNER
+  MAILING_OWNER
+  LLC
+  MANAGER
+  LEASING_AGENT
+}
+
+enum OrganizationRelationshipRole {
+  PARENT_COMPANY
+  LLC
+  AFFILIATE
+}
+
+enum RelationshipAuditAction {
+  CREATED
+  REVIEWED
+  REJECTED
+  UPDATED
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMINISTRATOR
+}
+
+enum UserStatus {
+  ACTIVE
+  DELETED
+}
+
+enum AuthenticationProviderType {
+  LOCAL
+}
+
+enum AccountAuditAction {
+  REGISTERED
+  LOGIN
+  LOGOUT
+  PROFILE_UPDATED
+  EXPORT_REQUESTED
+  DELETION_COMPLETED
+  ROLE_CHANGED
+}
+
+enum ReviewScope {
+  UNIT
+  BUILDING
+  MANAGEMENT
+}
+
+enum ReviewStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  PENDING_MODERATION
+  CHANGES_REQUESTED
+  ESCALATED
+  PUBLISHED
+  REJECTED
+  REMOVED
+}
+
+enum TenancyVerificationDecision {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum ModerationAction {
+  ACCEPT_VERIFICATION
+  REJECT_VERIFICATION
+  APPROVE
+  APPROVE_WITH_REDACTIONS
+  REQUEST_CHANGES
+  REJECT
+  ESCALATE
+  REMOVE
+}
+
+enum ManagementRatingDimension {
+  MAINTENANCE_RESPONSIVENESS
+  COMMUNICATION
+  PROFESSIONALISM
+  PRIVACY_AND_ENTRY_NOTICE
+  LEASE_CLARITY
+  DEPOSIT_HANDLING
+  RENT_AND_FEE_PRACTICES
+  OVERALL_MANAGEMENT_EXPERIENCE
+}
+
+enum PublicReviewReportCategory {
+  PERSONAL_INFORMATION
+  THREAT_OR_HARASSMENT
+  UNSUPPORTED_ACCUSATION
+  NOT_RELEVANT
+  OTHER
+}
+
+enum TenantStatus {
+  CURRENT
+  FORMER
+}
+
+enum ReviewCategory {
+  MAINTENANCE
+  UNIT_CONDITION
+  FINANCIAL
+  LEASE_AND_MANAGEMENT
+  STUDENT_LIVING
+}
+
+enum ReviewFrequency {
+  ONCE
+  OCCASIONAL
+  RECURRING
+  CONTINUOUS
+  UNKNOWN
+}
+
+enum ReviewReportState {
+  NOT_APPLICABLE
+  NOT_REPORTED
+  REPORTED
+}
+
+enum ReviewResponseSpeed {
+  SAME_DAY
+  WITHIN_WEEK
+  OVER_WEEK
+  NO_RESPONSE
+  UNKNOWN
+}
+
+enum ReviewResolution {
+  RESOLVED
+  PARTIALLY_RESOLVED
+  NOT_RESOLVED
+  UNKNOWN
+  NOT_APPLICABLE
+}
+
+enum ReviewEventScope {
+  UNIT
+  BUILDING
+  MANAGEMENT
+  UNKNOWN
+}
+
+enum VerificationProofType {
+  REDACTED_LEASE
+  REDACTED_UTILITY_BILL
+  REDACTED_RENT_RECEIPT
+  REDACTED_OFFICIAL_MAIL
+  MODERATOR_APPROVED_OTHER
+}
+
+enum TenancyVerificationStatus {
+  AWAITING_UPLOAD
+  PENDING_SCAN
+  PENDING_REVIEW
+  DELETED
+}
+
+enum MalwareScanStatus {
+  PENDING
+  CLEAN
+  REJECTED
+}
+
+enum VerificationAccessAction {
+  CREATED
+  UPLOAD_COMPLETED
+  METADATA_VIEWED
+  CONTENT_ACCESSED
+  SCAN_UPDATED
+  DELETED
+}
+
+enum RetentionExtensionReason {
+  ACTIVE_APPEAL
+  LEGAL_HOLD
+}
+
 model Property {
   id                String  @id @default(uuid()) @db.Uuid
   displayAddress    String  @map("display_address") @db.VarChar(240)
@@ -87,8 +303,8 @@ model Property {
   postalCode        String  @map("postal_code") @db.VarChar(10)
   parcelNumber      String? @map("parcel_number") @db.VarChar(40)
 
-  latitude  Decimal?                                  @db.Decimal(9, 6)
-  longitude Decimal?                                  @db.Decimal(9, 6)
+  latitude  Decimal?                               @db.Decimal(9, 6)
+  longitude Decimal?                               @db.Decimal(9, 6)
   location  Unsupported("geography(Point, 4326)")?
 
   propertyType String? @map("property_type") @db.VarChar(80)
@@ -96,14 +312,19 @@ model Property {
   yearBuilt    Int?    @map("year_built")
   neighborhood String? @db.VarChar(120)
 
-  isFictional     Boolean   @default(false) @map("is_fictional")
+  isFictional      Boolean   @default(false) @map("is_fictional")
   sourceReviewedAt DateTime? @map("source_reviewed_at") @db.Timestamptz(3)
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  addressAliases AddressAlias[]
-  officialRecords OfficialRecord[]
-  units          Unit[]
+  addressAliases        AddressAlias[]
+  changeEvents          EvidenceChangeEvent[]
+  officialRecords       OfficialRecord[]
+  propertyRelationships PropertyRelationship[]
+  reportSnapshots       ReportSnapshot[]
+  sourceCoverage        SourceCoverage[]
+  units                 Unit[]
+  reviews               Review[]
 
   @@index([parcelNumber], map: "properties_parcel_number_idx")
   @@map("properties")
@@ -133,20 +354,24 @@ model AddressAlias {
 }
 
 model Unit {
-  id                  String   @id @default(uuid()) @db.Uuid
-  propertyId          String   @map("property_id") @db.Uuid
-  unitLabel           String   @map("unit_label") @db.VarChar(80)
-  normalizedUnitLabel String   @map("normalized_unit_label") @db.VarChar(80)
-  bedroomCount        Decimal? @map("bedroom_count") @db.Decimal(4, 2)
-  bathroomCount       Decimal? @map("bathroom_count") @db.Decimal(4, 2)
-  isFictional         Boolean  @default(false) @map("is_fictional")
+  id                  String    @id @default(uuid()) @db.Uuid
+  propertyId          String    @map("property_id") @db.Uuid
+  unitLabel           String    @map("unit_label") @db.VarChar(80)
+  normalizedUnitLabel String    @map("normalized_unit_label") @db.VarChar(80)
+  bedroomCount        Decimal?  @map("bedroom_count") @db.Decimal(4, 2)
+  bathroomCount       Decimal?  @map("bathroom_count") @db.Decimal(4, 2)
+  isFictional         Boolean   @default(false) @map("is_fictional")
   sourceReviewedAt    DateTime? @map("source_reviewed_at") @db.Timestamptz(3)
-  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  property        Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   officialRecords OfficialRecord[]
   rentRecords     RentRecord[]
+  reportSnapshots ReportSnapshot[]
+  sourceCoverage  SourceCoverage[]
+  changeEvents    EvidenceChangeEvent[]
+  reviews         Review[]
 
   @@unique([propertyId, normalizedUnitLabel], map: "units_property_id_normalized_unit_label_key")
   @@index([propertyId], map: "units_property_id_idx")
@@ -199,10 +424,13 @@ model DataSource {
   createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  ingestionRuns IngestionRun[]
-  officialRecords OfficialRecord[]
-  rentRecords     RentRecord[]
-  sourceRecords SourceRecord[]
+  ingestionRuns         IngestionRun[]
+  changeEvents          EvidenceChangeEvent[]
+  officialRecords       OfficialRecord[]
+  propertyRelationships PropertyRelationship[]
+  rentRecords           RentRecord[]
+  sourceCoverage        SourceCoverage[]
+  sourceRecords         SourceRecord[]
 
   @@index([approvalStatus, enabled], map: "data_sources_approval_enabled_idx")
   @@map("data_sources")
@@ -230,10 +458,12 @@ model IngestionRun {
   createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  dataSource    DataSource     @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
-  officialRecords OfficialRecord[]
-  rentRecords     RentRecord[]
-  sourceRecords SourceRecord[]
+  dataSource           DataSource            @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  officialRecords      OfficialRecord[]
+  rentRecords          RentRecord[]
+  currentChangeEvents  EvidenceChangeEvent[] @relation("CurrentIngestionRun")
+  previousChangeEvents EvidenceChangeEvent[] @relation("PreviousIngestionRun")
+  sourceRecords        SourceRecord[]
 
   @@unique([dataSourceId, jobKey], map: "ingestion_runs_source_job_key_key")
   @@index([dataSourceId, startedAt], map: "ingestion_runs_source_started_at_idx")
@@ -242,20 +472,20 @@ model IngestionRun {
 }
 
 model SourceRecord {
-  id                String   @id @default(uuid()) @db.Uuid
-  dataSourceId      String   @map("data_source_id") @db.Uuid
-  ingestionRunId    String   @map("ingestion_run_id") @db.Uuid
-  externalId        String   @map("external_id") @db.VarChar(200)
-  normalizedPayload Json     @map("normalized_payload")
-  payloadHash       String   @map("payload_hash") @db.Char(64)
-  rawPayload        Json?    @map("raw_payload")
-  rawReference      String?  @map("raw_reference") @db.VarChar(1000)
+  id                String    @id @default(uuid()) @db.Uuid
+  dataSourceId      String    @map("data_source_id") @db.Uuid
+  ingestionRunId    String    @map("ingestion_run_id") @db.Uuid
+  externalId        String    @map("external_id") @db.VarChar(200)
+  normalizedPayload Json      @map("normalized_payload")
+  payloadHash       String    @map("payload_hash") @db.Char(64)
+  rawPayload        Json?     @map("raw_payload")
+  rawReference      String?   @map("raw_reference") @db.VarChar(1000)
   sourceUpdatedAt   DateTime? @map("source_updated_at") @db.Timestamptz(3)
-  retrievedAt       DateTime @map("retrieved_at") @db.Timestamptz(3)
-  parserVersion     String   @map("parser_version") @db.VarChar(80)
-  isFictional       Boolean  @default(false) @map("is_fictional")
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  retrievedAt       DateTime  @map("retrieved_at") @db.Timestamptz(3)
+  parserVersion     String    @map("parser_version") @db.VarChar(80)
+  isFictional       Boolean   @default(false) @map("is_fictional")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   dataSource   DataSource   @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
   ingestionRun IngestionRun @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
@@ -334,4 +564,490 @@ model RentRecord {
   @@index([unitId, retrievedAt], map: "rent_records_unit_retrieved_idx")
   @@index([ingestionRunId], map: "rent_records_ingestion_run_id_idx")
   @@map("rent_records")
+}
+
+model ReportSnapshot {
+  id          String   @id @default(uuid()) @db.Uuid
+  propertyId  String   @map("property_id") @db.Uuid
+  unitId      String?  @map("unit_id") @db.Uuid
+  asOf        DateTime @map("as_of") @db.Timestamptz(3)
+  isFictional Boolean  @default(false) @map("is_fictional")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  property Property         @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit     Unit?            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  coverage SourceCoverage[]
+
+  @@unique([propertyId, unitId, asOf], map: "report_snapshots_scope_as_of_key")
+  @@index([propertyId, asOf], map: "report_snapshots_property_as_of_idx")
+  @@map("report_snapshots")
+}
+
+model SourceCoverage {
+  id               String              @id @default(uuid()) @db.Uuid
+  snapshotId       String              @map("snapshot_id") @db.Uuid
+  propertyId       String              @map("property_id") @db.Uuid
+  unitId           String?             @map("unit_id") @db.Uuid
+  dataSourceId     String              @map("data_source_id") @db.Uuid
+  state            SourceCoverageState
+  statusDetail     String              @map("status_detail") @db.Text
+  checkedAt        DateTime?           @map("checked_at") @db.Timestamptz(3)
+  lastSuccessfulAt DateTime?           @map("last_successful_at") @db.Timestamptz(3)
+  sourceUpdatedAt  DateTime?           @map("source_updated_at") @db.Timestamptz(3)
+  recordsFound     Int?                @map("records_found")
+  errorCode        String?             @map("error_code") @db.VarChar(100)
+  isFictional      Boolean             @default(false) @map("is_fictional")
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  snapshot   ReportSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  property   Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit       Unit?          @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  dataSource DataSource     @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+
+  @@unique([snapshotId, dataSourceId, unitId], map: "source_coverage_snapshot_source_scope_key")
+  @@index([propertyId, state], map: "source_coverage_property_state_idx")
+  @@map("source_coverage")
+}
+
+model EvidenceChangeEvent {
+  id                     String             @id @default(uuid()) @db.Uuid
+  propertyId             String             @map("property_id") @db.Uuid
+  unitId                 String?            @map("unit_id") @db.Uuid
+  dataSourceId           String             @map("data_source_id") @db.Uuid
+  previousIngestionRunId String?            @map("previous_ingestion_run_id") @db.Uuid
+  currentIngestionRunId  String?            @map("current_ingestion_run_id") @db.Uuid
+  changeType             EvidenceChangeType @map("change_type")
+  entityType             String             @map("entity_type") @db.VarChar(100)
+  externalId             String             @map("external_id") @db.VarChar(200)
+  summary                String             @db.Text
+  beforePayload          Json?              @map("before_payload")
+  afterPayload           Json?              @map("after_payload")
+  observedAt             DateTime           @map("observed_at") @db.Timestamptz(3)
+  parserVersion          String             @map("parser_version") @db.VarChar(80)
+  isFictional            Boolean            @default(false) @map("is_fictional")
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  property             Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  dataSource           DataSource    @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  unit                 Unit?         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  previousIngestionRun IngestionRun? @relation("PreviousIngestionRun", fields: [previousIngestionRunId], references: [id], onDelete: Restrict)
+  currentIngestionRun  IngestionRun? @relation("CurrentIngestionRun", fields: [currentIngestionRunId], references: [id], onDelete: Restrict)
+
+  @@unique([dataSourceId, externalId, observedAt, changeType], map: "evidence_changes_source_external_observed_type_key")
+  @@index([propertyId, observedAt], map: "evidence_changes_property_observed_idx")
+  @@map("evidence_change_events")
+}
+
+model Organization {
+  id             String   @id @default(uuid()) @db.Uuid
+  legalName      String   @map("legal_name") @db.VarChar(240)
+  displayName    String   @map("display_name") @db.VarChar(240)
+  normalizedName String   @map("normalized_name") @db.VarChar(240)
+  entityType     String   @map("entity_type") @db.VarChar(100)
+  jurisdiction   String?  @db.VarChar(100)
+  isFictional    Boolean  @default(false) @map("is_fictional")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  propertyRelationships PropertyRelationship[]
+  aliases               OrganizationAlias[]
+  parentRelationships   OrganizationRelationship[] @relation("ParentOrganization")
+  childRelationships    OrganizationRelationship[] @relation("ChildOrganization")
+  reviews               Review[]
+
+  @@index([displayName], map: "organizations_display_name_idx")
+  @@index([normalizedName], map: "organizations_normalized_name_idx")
+  @@map("organizations")
+}
+
+model OrganizationAlias {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  displayAlias    String    @map("display_alias") @db.VarChar(240)
+  normalizedAlias String    @map("normalized_alias") @db.VarChar(240)
+  sourceName      String    @map("source_name") @db.VarChar(160)
+  sourceUrl       String    @map("source_url") @db.VarChar(1000)
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  isFictional     Boolean   @default(false) @map("is_fictional")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, normalizedAlias], map: "organization_aliases_organization_normalized_key")
+  @@index([normalizedAlias], map: "organization_aliases_normalized_idx")
+  @@map("organization_aliases")
+}
+
+model Person {
+  id          String   @id @default(uuid()) @db.Uuid
+  displayName String   @map("display_name") @db.VarChar(240)
+  isFictional Boolean  @default(false) @map("is_fictional")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  propertyRelationships PropertyRelationship[]
+
+  @@index([displayName], map: "people_display_name_idx")
+  @@map("people")
+}
+
+model PropertyRelationship {
+  id             String                   @id @default(uuid()) @db.Uuid
+  propertyId     String                   @map("property_id") @db.Uuid
+  organizationId String?                  @map("organization_id") @db.Uuid
+  personId       String?                  @map("person_id") @db.Uuid
+  dataSourceId   String                   @map("data_source_id") @db.Uuid
+  role           PropertyRelationshipRole
+  reviewState    RelationshipReviewState  @map("review_state")
+  matchMethod    RelationshipMatchMethod  @map("match_method")
+  confidence     Decimal?                 @db.Decimal(5, 4)
+  sourceName     String                   @map("source_name") @db.VarChar(160)
+  sourceUrl      String                   @map("source_url") @db.VarChar(1000)
+  sourceDate     DateTime?                @map("source_date") @db.Date
+  validFrom      DateTime?                @map("valid_from") @db.Date
+  validTo        DateTime?                @map("valid_to") @db.Date
+  reviewer       String?                  @db.VarChar(160)
+  reviewedAt     DateTime?                @map("reviewed_at") @db.Timestamptz(3)
+  reviewNotes    String?                  @map("review_notes") @db.Text
+  isFictional    Boolean                  @default(false) @map("is_fictional")
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property     Property                 @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  organization Organization?            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  person       Person?                  @relation(fields: [personId], references: [id], onDelete: Restrict)
+  dataSource   DataSource               @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  auditEvents  RelationshipAuditEvent[]
+
+  @@index([propertyId, reviewState, validTo], map: "property_relationships_property_state_valid_idx")
+  @@index([organizationId], map: "property_relationships_organization_idx")
+  @@index([personId], map: "property_relationships_person_idx")
+  @@map("property_relationships")
+}
+
+model OrganizationRelationship {
+  id                   String                       @id @default(uuid()) @db.Uuid
+  parentOrganizationId String                       @map("parent_organization_id") @db.Uuid
+  childOrganizationId  String                       @map("child_organization_id") @db.Uuid
+  role                 OrganizationRelationshipRole
+  reviewState          RelationshipReviewState      @map("review_state")
+  matchMethod          RelationshipMatchMethod      @map("match_method")
+  confidence           Decimal?                     @db.Decimal(5, 4)
+  sourceName           String                       @map("source_name") @db.VarChar(160)
+  sourceUrl            String                       @map("source_url") @db.VarChar(1000)
+  sourceDate           DateTime?                    @map("source_date") @db.Date
+  validFrom            DateTime?                    @map("valid_from") @db.Date
+  validTo              DateTime?                    @map("valid_to") @db.Date
+  reviewer             String?                      @db.VarChar(160)
+  reviewedAt           DateTime?                    @map("reviewed_at") @db.Timestamptz(3)
+  reviewNotes          String?                      @map("review_notes") @db.Text
+  isFictional          Boolean                      @default(false) @map("is_fictional")
+  createdAt            DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  parentOrganization Organization             @relation("ParentOrganization", fields: [parentOrganizationId], references: [id], onDelete: Restrict)
+  childOrganization  Organization             @relation("ChildOrganization", fields: [childOrganizationId], references: [id], onDelete: Restrict)
+  auditEvents        RelationshipAuditEvent[]
+
+  @@unique([parentOrganizationId, childOrganizationId, role, validFrom], map: "organization_relationships_identity_key")
+  @@index([reviewState], map: "organization_relationships_review_state_idx")
+  @@map("organization_relationships")
+}
+
+model RelationshipAuditEvent {
+  id                         String                   @id @default(uuid()) @db.Uuid
+  propertyRelationshipId     String?                  @map("property_relationship_id") @db.Uuid
+  organizationRelationshipId String?                  @map("organization_relationship_id") @db.Uuid
+  action                     RelationshipAuditAction
+  actor                      String                   @db.VarChar(160)
+  previousState              RelationshipReviewState? @map("previous_state")
+  newState                   RelationshipReviewState  @map("new_state")
+  notes                      String?                  @db.Text
+  snapshot                   Json                     @map("snapshot")
+  createdAt                  DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  propertyRelationship     PropertyRelationship?     @relation(fields: [propertyRelationshipId], references: [id], onDelete: Cascade)
+  organizationRelationship OrganizationRelationship? @relation(fields: [organizationRelationshipId], references: [id], onDelete: Cascade)
+
+  @@index([propertyRelationshipId, createdAt], map: "relationship_audit_relationship_created_idx")
+  @@index([organizationRelationshipId, createdAt], map: "relationship_audit_organization_created_idx")
+  @@map("relationship_audit_events")
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @db.VarChar(320)
+  normalizedEmail String     @unique(map: "users_normalized_email_key") @map("normalized_email") @db.VarChar(320)
+  role            UserRole   @default(USER)
+  status          UserStatus @default(ACTIVE)
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  profile                  UserProfile?
+  identities               AuthenticationIdentity[]
+  sessions                 UserSession[]
+  accountAuditEvents       AccountAuditEvent[]
+  reviews                  Review[]
+  verificationReviews      TenancyVerification[]     @relation("VerificationReviewer")
+  verificationAccessEvents VerificationAccessEvent[]
+  moderationActions        ReviewModerationAction[]  @relation("ModerationActor")
+
+  @@index([role, status], map: "users_role_status_idx")
+  @@map("users")
+}
+
+model UserProfile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique(map: "user_profiles_user_id_key") @map("user_id") @db.Uuid
+  displayName String   @map("display_name") @db.VarChar(120)
+  locale      String   @default("en-US") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model AuthenticationIdentity {
+  id              String                     @id @default(uuid()) @db.Uuid
+  userId          String                     @map("user_id") @db.Uuid
+  provider        AuthenticationProviderType
+  providerSubject String                     @map("provider_subject") @db.VarChar(320)
+  credentialHash  String                     @map("credential_hash") @db.VarChar(500)
+  createdAt       DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerSubject], map: "auth_identities_provider_subject_key")
+  @@index([userId], map: "auth_identities_user_id_idx")
+  @@map("authentication_identities")
+}
+
+model UserSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique(map: "user_sessions_token_hash_key") @map("token_hash") @db.Char(64)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt], map: "user_sessions_user_expires_idx")
+  @@index([expiresAt, revokedAt], map: "user_sessions_expiry_revoked_idx")
+  @@map("user_sessions")
+}
+
+model AccountAuditEvent {
+  id        String             @id @default(uuid()) @db.Uuid
+  userId    String             @map("user_id") @db.Uuid
+  action    AccountAuditAction
+  actor     String             @db.VarChar(160)
+  metadata  Json?
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt], map: "account_audit_user_created_idx")
+  @@map("account_audit_events")
+}
+
+model Review {
+  id                      String                    @id @default(uuid()) @db.Uuid
+  propertyId              String                    @map("property_id") @db.Uuid
+  unitId                  String?                   @map("unit_id") @db.Uuid
+  organizationId          String?                   @map("organization_id") @db.Uuid
+  organizationRole        PropertyRelationshipRole? @map("organization_role")
+  userId                  String                    @map("user_id") @db.Uuid
+  scope                   ReviewScope
+  status                  ReviewStatus              @default(DRAFT)
+  anonymousDisplayName    String                    @default("Verified tenant") @map("anonymous_display_name") @db.VarChar(40)
+  hideUnitPublicly        Boolean                   @default(true) @map("hide_unit_publicly")
+  tenantStatus            TenantStatus              @map("tenant_status")
+  tenancyStartMonth       DateTime                  @map("tenancy_start_month") @db.Date
+  tenancyEndMonth         DateTime?                 @map("tenancy_end_month") @db.Date
+  unitType                String?                   @map("unit_type") @db.VarChar(80)
+  monthlyRentMinimumCents Int?                      @map("monthly_rent_minimum_cents")
+  monthlyRentMaximumCents Int?                      @map("monthly_rent_maximum_cents")
+  roommateCount           Int?                      @map("roommate_count")
+  revision                Int                       @default(1)
+  submittedAt             DateTime?                 @map("submitted_at") @db.Timestamptz(3)
+  publishedAt             DateTime?                 @map("published_at") @db.Timestamptz(3)
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property          Property                 @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  unit              Unit?                    @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  organization      Organization?            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user              User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  details           ReviewDetail[]
+  ratings           ManagementRating[]
+  verifications     TenancyVerification[]
+  moderationActions ReviewModerationAction[]
+  publication       ReviewPublication?
+  reports           PublicReviewReport[]
+
+  @@index([userId, status, updatedAt], map: "reviews_user_status_updated_idx")
+  @@index([propertyId, status], map: "reviews_property_status_idx")
+  @@index([organizationId, status], map: "reviews_organization_status_idx")
+  @@map("reviews")
+}
+
+model ManagementRating {
+  id        String                    @id @default(uuid()) @db.Uuid
+  reviewId  String                    @map("review_id") @db.Uuid
+  dimension ManagementRatingDimension
+  value     Int
+  createdAt DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, dimension], map: "management_ratings_review_dimension_key")
+  @@index([dimension, value], map: "management_ratings_dimension_value_idx")
+  @@map("management_ratings")
+}
+
+model ReviewDetail {
+  id                   String               @id @default(uuid()) @db.Uuid
+  reviewId             String               @map("review_id") @db.Uuid
+  category             ReviewCategory
+  question             String               @db.VarChar(80)
+  eventOccurred        Boolean              @map("event_occurred")
+  frequency            ReviewFrequency?
+  reportedToManagement ReviewReportState?   @map("reported_to_management")
+  responseSpeed        ReviewResponseSpeed? @map("response_speed")
+  resolution           ReviewResolution?
+  recurred             Boolean?
+  eventScope           ReviewEventScope?    @map("event_scope")
+  comment              String?              @db.VarChar(1500)
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, question], map: "review_details_review_question_key")
+  @@index([reviewId, category], map: "review_details_review_category_idx")
+  @@map("review_details")
+}
+
+model TenancyVerification {
+  id                       String                      @id @default(uuid()) @db.Uuid
+  reviewId                 String                      @map("review_id") @db.Uuid
+  proofType                VerificationProofType       @map("proof_type")
+  status                   TenancyVerificationStatus   @default(AWAITING_UPLOAD)
+  malwareScanStatus        MalwareScanStatus           @default(PENDING) @map("malware_scan_status")
+  decision                 TenancyVerificationDecision @default(PENDING)
+  storageKey               String?                     @unique(map: "tenancy_verifications_storage_key_key") @map("storage_key") @db.VarChar(240)
+  contentType              String?                     @map("content_type") @db.VarChar(100)
+  byteSize                 Int?                        @map("byte_size")
+  contentSha256            String?                     @map("content_sha256") @db.Char(64)
+  uploadedAt               DateTime?                   @map("uploaded_at") @db.Timestamptz(3)
+  reviewedByUserId         String?                     @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt               DateTime?                   @map("reviewed_at") @db.Timestamptz(3)
+  deleteAfter              DateTime                    @map("delete_after") @db.Timestamptz(3)
+  deletedAt                DateTime?                   @map("deleted_at") @db.Timestamptz(3)
+  retentionExtendedUntil   DateTime?                   @map("retention_extended_until") @db.Timestamptz(3)
+  retentionExtensionReason RetentionExtensionReason?   @map("retention_extension_reason")
+  createdAt                DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  review         Review                    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reviewedByUser User?                     @relation("VerificationReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+  uploadGrants   VerificationUploadGrant[]
+  accessEvents   VerificationAccessEvent[]
+
+  @@index([reviewId, status], map: "tenancy_verifications_review_status_idx")
+  @@index([deleteAfter, deletedAt], map: "tenancy_verifications_retention_idx")
+  @@map("tenancy_verifications")
+}
+
+model ReviewPublication {
+  id                   String    @id @default(uuid()) @db.Uuid
+  reviewId             String    @unique(map: "review_publications_review_id_key") @map("review_id") @db.Uuid
+  anonymousDisplayName String    @map("anonymous_display_name") @db.VarChar(40)
+  hideUnitPublicly     Boolean   @map("hide_unit_publicly")
+  publicPayload        Json      @map("public_payload")
+  version              Int       @default(1)
+  publishedAt          DateTime  @map("published_at") @db.Timestamptz(3)
+  removedAt            DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([publishedAt, removedAt], map: "review_publications_public_idx")
+  @@map("review_publications")
+}
+
+model ReviewModerationAction {
+  id             String           @id @default(uuid()) @db.Uuid
+  reviewId       String           @map("review_id") @db.Uuid
+  actorUserId    String           @map("actor_user_id") @db.Uuid
+  action         ModerationAction
+  previousStatus ReviewStatus     @map("previous_status")
+  newStatus      ReviewStatus     @map("new_status")
+  note           String           @db.VarChar(1000)
+  redactions     Json?
+  seriousFlags   Json             @map("serious_flags")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  actor  User   @relation("ModerationActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([reviewId, createdAt], map: "review_moderation_review_created_idx")
+  @@index([actorUserId, createdAt], map: "review_moderation_actor_created_idx")
+  @@map("review_moderation_actions")
+}
+
+model PublicReviewReport {
+  id        String                     @id @default(uuid()) @db.Uuid
+  reviewId  String                     @map("review_id") @db.Uuid
+  category  PublicReviewReportCategory
+  details   String                     @db.VarChar(1000)
+  createdAt DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId, createdAt], map: "public_review_reports_review_created_idx")
+  @@map("public_review_reports")
+}
+
+model VerificationUploadGrant {
+  id             String    @id @default(uuid()) @db.Uuid
+  verificationId String    @map("verification_id") @db.Uuid
+  tokenHash      String    @unique(map: "verification_upload_grants_token_hash_key") @map("token_hash") @db.Char(64)
+  declaredType   String    @map("declared_type") @db.VarChar(100)
+  declaredSize   Int       @map("declared_size")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  verification TenancyVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+
+  @@index([verificationId, expiresAt], map: "verification_upload_grants_verification_expiry_idx")
+  @@map("verification_upload_grants")
+}
+
+model VerificationAccessEvent {
+  id             String                   @id @default(uuid()) @db.Uuid
+  verificationId String                   @map("verification_id") @db.Uuid
+  actorUserId    String?                  @map("actor_user_id") @db.Uuid
+  actor          String                   @db.VarChar(160)
+  action         VerificationAccessAction
+  reason         String                   @db.VarChar(160)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  verification TenancyVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  actorUser    User?               @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([verificationId, createdAt], map: "verification_access_verification_created_idx")
+  @@index([actorUserId, createdAt], map: "verification_access_actor_created_idx")
+  @@map("verification_access_events")
 }

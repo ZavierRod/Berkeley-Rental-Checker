@@ -1,12 +1,13 @@
 import { Injectable } from "@nestjs/common";
 
-import { Prisma, prisma, type Property, type Unit } from "@repo/db";
+import { Prisma, prisma } from "@repo/db";
 import {
   demoDataNotice,
   officialRecordsResponseSchema,
   parseAddressSearch,
   propertySearchResponseSchema,
   publicPropertySchema,
+  publicRelationshipGraphSchema,
   publicRentRecordSchema,
   rentRecordResponseSchema,
   type PublicOfficialRecord,
@@ -15,22 +16,67 @@ import {
   type PublicProperty
 } from "@repo/types";
 
-type PropertyWithRelations = Property & {
-  addressAliases: Array<{
-    displayAddress: string;
-    source: string;
-  }>;
-  officialRecords: Array<
-    Prisma.OfficialRecordGetPayload<{ include: { dataSource: true } }>
-  >;
-  units: Array<
-    Unit & {
-      rentRecords: Array<
-        Prisma.RentRecordGetPayload<{ include: { dataSource: true } }>
-      >;
-    }
-  >;
-};
+const publicPropertyInclude = {
+  addressAliases: {
+    select: { displayAddress: true, source: true },
+    where: { isFictional: true, status: "ACTIVE" }
+  },
+  changeEvents: {
+    include: { dataSource: true },
+    orderBy: { observedAt: "desc" },
+    where: { isFictional: true }
+  },
+  officialRecords: {
+    include: { dataSource: true },
+    orderBy: [{ openedAt: "desc" }, { retrievedAt: "desc" }],
+    where: { isFictional: true }
+  },
+  propertyRelationships: {
+    include: {
+      dataSource: true,
+      organization: {
+        include: {
+          childRelationships: {
+            include: { parentOrganization: true },
+            where: {
+              isFictional: true,
+              reviewState: { not: "REJECTED" }
+            }
+          }
+        }
+      },
+      person: true
+    },
+    orderBy: { createdAt: "asc" },
+    where: { isFictional: true, reviewState: { not: "REJECTED" } }
+  },
+  reportSnapshots: {
+    include: {
+      coverage: {
+        include: { dataSource: true },
+        orderBy: { dataSource: { name: "asc" } }
+      }
+    },
+    orderBy: { asOf: "desc" },
+    take: 1,
+    where: { isFictional: true }
+  },
+  units: {
+    include: {
+      rentRecords: {
+        include: { dataSource: true },
+        orderBy: { retrievedAt: "desc" },
+        take: 1,
+        where: { isFictional: true }
+      }
+    },
+    orderBy: { normalizedUnitLabel: "asc" }
+  }
+} satisfies Prisma.PropertyInclude;
+
+type PropertyWithRelations = Prisma.PropertyGetPayload<{
+  include: typeof publicPropertyInclude;
+}>;
 
 interface RankedSearchRow {
   displayAddress: string;
@@ -123,6 +169,92 @@ function toPublicRentRecord(
 }
 
 function toPublicProperty(property: PropertyWithRelations): PublicProperty {
+  const asOf =
+    property.reportSnapshots[0]?.asOf ??
+    property.sourceReviewedAt ??
+    property.createdAt;
+  const asOfMs = asOf.getTime();
+  const asOfDate = asOf.toISOString().slice(0, 10);
+  const isCurrent = (validFrom: Date | null, validTo: Date | null) =>
+    (validFrom === null || validFrom.toISOString().slice(0, 10) <= asOfDate) &&
+    (validTo === null || validTo.toISOString().slice(0, 10) >= asOfDate);
+  const wording = (state: "CONFIRMED" | "SOURCE_REPORTED" | "POSSIBLE") =>
+    ({
+      CONFIRMED: "Confirmed by platform review.",
+      POSSIBLE: "Possible entity match—not confirmed.",
+      SOURCE_REPORTED:
+        "Source reports this relationship; the platform has not confirmed it."
+    })[state];
+
+  const propertyRelationships = property.propertyRelationships.map(
+    (relationship) => ({
+      confidence: decimalToNumber(relationship.confidence),
+      entity:
+        relationship.organization === null
+          ? {
+              displayName: relationship.person!.displayName,
+              id: relationship.person!.id,
+              type: "PERSON" as const
+            }
+          : {
+              displayName: relationship.organization.displayName,
+              entityType: relationship.organization.entityType,
+              id: relationship.organization.id,
+              jurisdiction: relationship.organization.jurisdiction,
+              type: "ORGANIZATION" as const
+            },
+      id: relationship.id,
+      isCurrent: isCurrent(relationship.validFrom, relationship.validTo),
+      matchMethod: relationship.matchMethod,
+      reviewState: relationship.reviewState as
+        "CONFIRMED" | "SOURCE_REPORTED" | "POSSIBLE",
+      role: relationship.role,
+      source: {
+        date: relationship.sourceDate?.toISOString().slice(0, 10) ?? null,
+        name: relationship.sourceName,
+        url: relationship.sourceUrl
+      },
+      validity: {
+        from: relationship.validFrom?.toISOString().slice(0, 10) ?? null,
+        to: relationship.validTo?.toISOString().slice(0, 10) ?? null
+      },
+      wording: wording(
+        relationship.reviewState as "CONFIRMED" | "SOURCE_REPORTED" | "POSSIBLE"
+      )
+    })
+  );
+  const organizationRelationships = property.propertyRelationships.flatMap(
+    (relationship) =>
+      relationship.organization?.childRelationships.map((edge) => ({
+        childOrganizationId: edge.childOrganizationId,
+        confidence: decimalToNumber(edge.confidence),
+        id: edge.id,
+        isCurrent: isCurrent(edge.validFrom, edge.validTo),
+        matchMethod: edge.matchMethod,
+        parent: {
+          displayName: edge.parentOrganization.displayName,
+          entityType: edge.parentOrganization.entityType,
+          id: edge.parentOrganization.id,
+          jurisdiction: edge.parentOrganization.jurisdiction
+        },
+        reviewState: edge.reviewState as
+          "CONFIRMED" | "SOURCE_REPORTED" | "POSSIBLE",
+        role: edge.role,
+        source: {
+          date: edge.sourceDate?.toISOString().slice(0, 10) ?? null,
+          name: edge.sourceName,
+          url: edge.sourceUrl
+        },
+        validity: {
+          from: edge.validFrom?.toISOString().slice(0, 10) ?? null,
+          to: edge.validTo?.toISOString().slice(0, 10) ?? null
+        },
+        wording: wording(
+          edge.reviewState as "CONFIRMED" | "SOURCE_REPORTED" | "POSSIBLE"
+        )
+      })) ?? []
+  );
+
   return publicPropertySchema.parse({
     address: {
       city: property.city,
@@ -134,6 +266,34 @@ function toPublicProperty(property: PropertyWithRelations): PublicProperty {
       address: alias.displayAddress,
       source: alias.source
     })),
+    asOf: asOf.toISOString(),
+    changes: property.changeEvents
+      .filter((change) => change.observedAt.getTime() <= asOfMs)
+      .map((change) => ({
+        after: change.afterPayload,
+        before: change.beforePayload,
+        changeType: change.changeType,
+        currentIngestionRunId: change.currentIngestionRunId,
+        entityType: change.entityType,
+        externalId: change.externalId,
+        id: change.id,
+        observedAt: change.observedAt.toISOString(),
+        parserVersion: change.parserVersion,
+        previousIngestionRunId: change.previousIngestionRunId,
+        scope:
+          change.unitId === null
+            ? { propertyId: property.id, type: "PROPERTY" as const }
+            : {
+                propertyId: property.id,
+                type: "UNIT" as const,
+                unitId: change.unitId
+              },
+        source: {
+          name: change.dataSource.name,
+          url: change.dataSource.baseUrl
+        },
+        summary: change.summary
+      })),
     demoData: true,
     demoNotice: demoDataNotice,
     id: property.id,
@@ -142,11 +302,53 @@ function toPublicProperty(property: PropertyWithRelations): PublicProperty {
     officialRecords: property.officialRecords.map(toPublicOfficialRecord),
     parcelNumber: property.parcelNumber,
     propertyType: property.propertyType,
+    relationshipGraph: publicRelationshipGraphSchema.parse({
+      organizationRelationships: [
+        ...new Map(
+          organizationRelationships.map((edge) => [edge.id, edge])
+        ).values()
+      ],
+      propertyRelationships
+    }),
     scope: {
       propertyId: property.id,
       type: "PROPERTY"
     },
     sourceReviewedAt: property.sourceReviewedAt?.toISOString() ?? null,
+    sourceCoverage: (property.reportSnapshots[0]?.coverage ?? []).map(
+      (item) => {
+        const stale =
+          item.lastSuccessfulAt === null ||
+          item.dataSource.staleAfterHours === null
+            ? null
+            : asOfMs - item.lastSuccessfulAt.getTime() >
+              item.dataSource.staleAfterHours * 60 * 60 * 1000;
+        return {
+          checkedAt: item.checkedAt?.toISOString() ?? null,
+          errorCode: item.errorCode,
+          isStale: item.state === "NOT_CHECKED" ? null : stale,
+          lastSuccessfulAt: item.lastSuccessfulAt?.toISOString() ?? null,
+          recordsFound: item.recordsFound,
+          scope:
+            item.unitId === null
+              ? { propertyId: property.id, type: "PROPERTY" as const }
+              : {
+                  propertyId: property.id,
+                  type: "UNIT" as const,
+                  unitId: item.unitId
+                },
+          source: {
+            name: item.dataSource.name,
+            staleAfterHours: item.dataSource.staleAfterHours,
+            targetRefreshHours: item.dataSource.targetRefreshHours,
+            url: item.dataSource.baseUrl
+          },
+          sourceUpdatedAt: item.sourceUpdatedAt?.toISOString() ?? null,
+          state: item.state,
+          statusDetail: item.statusDetail
+        };
+      }
+    ),
     unitCount: property.unitCount,
     units: property.units.map((unit) => ({
       bathroomCount: decimalToNumber(unit.bathroomCount),
@@ -173,36 +375,7 @@ function toPublicProperty(property: PropertyWithRelations): PublicProperty {
 export class PropertiesService {
   async findPublicProperty(propertyId: string): Promise<PublicProperty | null> {
     const property = await prisma.property.findFirst({
-      include: {
-        addressAliases: {
-          select: {
-            displayAddress: true,
-            source: true
-          },
-          where: {
-            isFictional: true,
-            status: "ACTIVE"
-          }
-        },
-        officialRecords: {
-          include: { dataSource: true },
-          orderBy: [{ openedAt: "desc" }, { retrievedAt: "desc" }],
-          where: { isFictional: true }
-        },
-        units: {
-          include: {
-            rentRecords: {
-              include: { dataSource: true },
-              orderBy: { retrievedAt: "desc" },
-              take: 1,
-              where: { isFictional: true }
-            }
-          },
-          orderBy: {
-            normalizedUnitLabel: "asc"
-          }
-        }
-      },
+      include: publicPropertyInclude,
       where: {
         id: propertyId,
         isFictional: true
@@ -238,6 +411,29 @@ export class PropertiesService {
       demoData: true,
       propertyId
     });
+  }
+
+  async findSourceCoverage(propertyId: string) {
+    const property = await this.findPublicProperty(propertyId);
+    if (property === null) return null;
+    return {
+      asOf: property.asOf,
+      changes: property.changes,
+      coverage: property.sourceCoverage,
+      demoData: true,
+      propertyId
+    };
+  }
+
+  async findRelationshipGraph(propertyId: string) {
+    const property = await this.findPublicProperty(propertyId);
+    if (property === null) return null;
+    return {
+      asOf: property.asOf,
+      data: property.relationshipGraph,
+      demoData: true,
+      propertyId
+    };
   }
 
   async findRentRecord(propertyId: string, unitId: string) {

@@ -2,11 +2,15 @@
 
 The property endpoints serve only the five fictional demo properties created
 by `pnpm db:seed`. Every successful response includes `demoData: true` and the
-same explicit fictional-data notice. Real property research, report evidence,
-and authentication are not part of the property endpoints.
+same explicit fictional-data notice. Real property research is not part of
+these endpoints. Coverage, change, and relationship examples are fictional and
+snapshot-bound.
 
 The machine-readable OpenAPI 3.1 contract is
 [`docs/api/openapi.yaml`](api/openapi.yaml).
+
+Organization profile and local-authentication behavior is documented in
+[`organization-profiles-and-auth.md`](organization-profiles-and-auth.md).
 
 ## Endpoints
 
@@ -19,12 +23,37 @@ Returns a curated public property object. It includes:
 - property scope (`PROPERTY`);
 - units with explicit `UNIT` scopes;
 - fictional/demo labels and source-review timestamps.
+- a stable `asOf` timestamp, per-source coverage/freshness, durable change
+  events, and a reviewed fictional relationship graph.
 
 It deliberately excludes normalized identities, the raw PostGIS value, raw
 timestamps, alias status internals, and database relation fields.
 
 An invalid UUID returns `400 VALIDATION_ERROR`. A valid unknown UUID returns
 `404 PROPERTY_NOT_FOUND`.
+
+### `GET /api/properties/:propertyId/source-coverage`
+
+Returns the stable report `asOf` time, each property/unit source state, source
+refresh and stale thresholds, last check/success times, and material change
+events with before/after values and ingestion-run provenance. `NOT_CHECKED` and
+`NO_MATCHING_DATA` are explicit non-findings and never mean "no issues."
+
+### `GET /api/properties/:propertyId/relationships`
+
+Returns current and historical fictional property/organization edges.
+Confidence, match method, source, source date, validity range, and review state
+remain attached to every public edge. Rejected edges are retained for the
+internal audit workflow but excluded from this public response. Possible edges
+use explicit "not confirmed" wording.
+
+### Internal relationship review
+
+`GET /api/internal/admin/relationships`, `POST .../properties`,
+`POST .../organizations`, and the matching `PATCH .../:id` review endpoints
+require `x-admin-token`. They operate only on fictional entities, validate
+confidence and date ordering, and write an audit event for create, review, or
+reject actions. The minimal local interface is `/admin/relationships`.
 
 ### `GET /api/properties/search?q=&limit=`
 

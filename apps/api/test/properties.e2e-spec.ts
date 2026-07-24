@@ -79,7 +79,32 @@ describe("public fictional property API", () => {
           }
         }
       })
-    ).toBe(2);
+    ).toBe(3);
+    expect(
+      await prisma.sourceCoverage.count({
+        where: { propertyId: firstPropertyId }
+      })
+    ).toBe(6);
+    expect(
+      await prisma.evidenceChangeEvent.count({
+        where: { propertyId: firstPropertyId }
+      })
+    ).toBe(3);
+    expect(
+      await prisma.propertyRelationship.count({
+        where: {
+          id: {
+            in: Array.from(
+              { length: 5 },
+              (_, index) =>
+                `92000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`
+            )
+          },
+          propertyId: firstPropertyId
+        }
+      })
+    ).toBe(5);
+    expect(await prisma.organizationRelationship.count()).toBe(1);
   });
 
   it("returns a curated unit-aware fictional property contract", async () => {
@@ -110,6 +135,96 @@ describe("public fictional property API", () => {
     expect(response.body).not.toHaveProperty("normalizedAddress");
     expect(response.body.units[0]).not.toHaveProperty("normalizedUnitLabel");
     expect(response.body).not.toHaveProperty("location");
+  });
+
+  it("returns stable source coverage and durable corrected/removed change history", async () => {
+    const first = await request(app.getHttpServer())
+      .get(`/api/properties/${firstPropertyId}/source-coverage`)
+      .expect(200);
+    const second = await request(app.getHttpServer())
+      .get(`/api/properties/${firstPropertyId}/source-coverage`)
+      .expect(200);
+
+    expect(first.body.asOf).toBe("2026-07-23T12:00:00.000Z");
+    expect(second.body.asOf).toBe(first.body.asOf);
+    expect(first.body.coverage).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ state: "PARTIAL" }),
+        expect.objectContaining({ state: "ERROR", isStale: true }),
+        expect.objectContaining({
+          state: "NO_MATCHING_DATA",
+          recordsFound: 0
+        }),
+        expect.objectContaining({
+          state: "NOT_CHECKED",
+          checkedAt: null,
+          isStale: null
+        }),
+        expect.objectContaining({ state: "UNAVAILABLE", isStale: true })
+      ])
+    );
+    expect(
+      first.body.coverage.find(
+        (item: { state: string }) => item.state === "NO_MATCHING_DATA"
+      ).statusDetail
+    ).toMatch(/does not mean there are no issues/i);
+    expect(first.body.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          changeType: "CHANGED",
+          after: { severity: "MEDIUM" },
+          before: { severity: "LOW" },
+          currentIngestionRunId: expect.any(String),
+          previousIngestionRunId: expect.any(String)
+        }),
+        expect.objectContaining({
+          changeType: "REMOVED",
+          after: null,
+          before: expect.any(Object),
+          previousIngestionRunId: expect.any(String)
+        }),
+        expect.objectContaining({
+          changeType: "CORRECTED",
+          after: expect.any(Object),
+          before: expect.any(Object)
+        })
+      ])
+    );
+  });
+
+  it("returns public current and historical relationship edges without rejected candidates", async () => {
+    const response = await request(app.getHttpServer())
+      .get(`/api/properties/${firstPropertyId}/relationships`)
+      .expect(200);
+
+    expect(response.body.asOf).toBe("2026-07-23T12:00:00.000Z");
+    expect(response.body.data.propertyRelationships).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          isCurrent: true,
+          matchMethod: "NAME_AND_ADDRESS",
+          reviewState: "POSSIBLE",
+          wording: "Possible entity match—not confirmed."
+        }),
+        expect.objectContaining({
+          isCurrent: false,
+          reviewState: "CONFIRMED",
+          role: "MANAGER"
+        })
+      ])
+    );
+    expect(
+      response.body.data.propertyRelationships.some(
+        (item: { reviewState: string }) => item.reviewState === "REJECTED"
+      )
+    ).toBe(false);
+    expect(response.body.data.organizationRelationships[0]).toMatchObject({
+      confidence: 0.88,
+      matchMethod: "EXACT_IDENTIFIER",
+      reviewState: "SOURCE_REPORTED",
+      role: "PARENT_COMPANY"
+    });
+    expect(response.body.data).not.toHaveProperty("ratings");
   });
 
   it("groups official records without inferring unknown status", async () => {

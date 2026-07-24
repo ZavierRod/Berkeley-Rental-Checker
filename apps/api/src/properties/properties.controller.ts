@@ -106,6 +106,58 @@ export class PropertiesController {
     return records;
   }
 
+  @Get(":propertyId/source-coverage")
+  async getSourceCoverage(@Param("propertyId") propertyId: string) {
+    const parsedId = propertyIdSchema.safeParse(propertyId);
+    if (!parsedId.success) {
+      throw new BadRequestException(
+        validationError("Property ID must be a valid UUID.", [
+          "Invalid property ID."
+        ])
+      );
+    }
+    const coverage = await this.propertiesService.findSourceCoverage(
+      parsedId.data
+    );
+    if (coverage === null) {
+      throw new NotFoundException({
+        demoData: true,
+        demoNotice: demoDataNotice,
+        error: {
+          code: "PROPERTY_NOT_FOUND",
+          message: "No fictional demo property was found for this ID."
+        }
+      });
+    }
+    return coverage;
+  }
+
+  @Get(":propertyId/relationships")
+  async getRelationships(@Param("propertyId") propertyId: string) {
+    const parsedId = propertyIdSchema.safeParse(propertyId);
+    if (!parsedId.success) {
+      throw new BadRequestException(
+        validationError("Property ID must be a valid UUID.", [
+          "Invalid property ID."
+        ])
+      );
+    }
+    const graph = await this.propertiesService.findRelationshipGraph(
+      parsedId.data
+    );
+    if (graph === null) {
+      throw new NotFoundException({
+        demoData: true,
+        demoNotice: demoDataNotice,
+        error: {
+          code: "PROPERTY_NOT_FOUND",
+          message: "No fictional demo property was found for this ID."
+        }
+      });
+    }
+    return graph;
+  }
+
   @Get(":propertyId/units/:unitId/rent-record")
   async getRentRecord(
     @Param("propertyId") propertyId: string,

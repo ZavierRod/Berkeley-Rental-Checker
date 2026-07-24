@@ -8,6 +8,7 @@ import {
   type OfficialRecordFixtureInput,
   type RentRecordFixtureInput
 } from "@repo/types";
+import { seedFictionalCoverageAndRelationships } from "./coverage-relationship-fixtures.js";
 
 const propertyId = "10000000-0000-4000-8000-000000000001";
 const unit2AId = "30000000-0000-4000-8000-000000000001";
@@ -329,6 +330,7 @@ export async function seedFictionalEvidence(database: PrismaClient) {
       });
     }
   });
+  await seedFictionalCoverageAndRelationships(database);
 
   return {
     officialRecordCount: fictionalOfficialRecordFixtures.length,

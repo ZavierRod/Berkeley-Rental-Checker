@@ -10,6 +10,7 @@ async function bootstrap() {
 
   app.setGlobalPrefix("api");
   app.enableCors({
+    credentials: true,
     origin: env.WEB_ORIGIN
   });
 

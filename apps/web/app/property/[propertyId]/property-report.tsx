@@ -21,6 +21,7 @@ import {
   type PublicUnit
 } from "@repo/types";
 import { EvidenceLabel } from "@repo/ui";
+import { PublicReviewList } from "../../public-review-list";
 
 const apiOrigin =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
@@ -31,19 +32,6 @@ type LoadState =
   | { status: "not-found" }
   | { message: string; status: "error" }
   | { property: PublicProperty; status: "ready" };
-
-const unavailableDomains = [
-  {
-    description:
-      "No verified tenant-experience source is connected to this report.",
-    title: "Verified tenant experiences"
-  },
-  {
-    description:
-      "Ownership and management relationships have not been researched.",
-    title: "Owner and management"
-  }
-] as const;
 
 const officialGroups = [
   { key: "ACTIVE", label: "Active", explanation: "Source reports active" },
@@ -116,14 +104,47 @@ function rentFieldLabel(
 
 function freshnessLabel(
   retrievedAt: string,
-  staleAfterHours: number | null
+  staleAfterHours: number | null,
+  asOf: string
 ): string {
   if (staleAfterHours === null) return "Freshness window not established";
   const staleAt =
     new Date(retrievedAt).getTime() + staleAfterHours * 60 * 60 * 1000;
-  return Date.now() > staleAt
+  return new Date(asOf).getTime() > staleAt
     ? "Older than the source freshness window"
     : "Within the source freshness window";
+}
+
+function coverageLabel(
+  state: PublicProperty["sourceCoverage"][number]["state"]
+) {
+  return {
+    ERROR: "Error",
+    FOUND: "Found",
+    NOT_CHECKED: "Not checked",
+    NO_MATCHING_DATA: "No matching data",
+    PARTIAL: "Partial",
+    UNAVAILABLE: "Unavailable"
+  }[state];
+}
+
+function coverageScopeLabel(
+  scope: PublicProperty["sourceCoverage"][number]["scope"],
+  property: PublicProperty
+) {
+  if (scope.type === "PROPERTY") return "Entire property";
+  const unitId = scope.unitId;
+  return (
+    property.units.find((unit) => unit.id === unitId)?.label ?? "Unknown unit"
+  );
+}
+
+function relationshipRole(role: string) {
+  return role.toLowerCase().replaceAll("_", " ");
+}
+
+function matchMethod(method: string) {
+  return method.toLowerCase().replaceAll("_", " ");
 }
 
 function bedroomLabel(unit: PublicUnit | null): string {
@@ -282,11 +303,18 @@ export function PropertyReport({
             <EvidenceLabel tone="confidence">Data confidence</EvidenceLabel>
             <strong>Basic facts only</strong>
             <span>
-              Property facts reviewed {formatDate(property.sourceReviewedAt)};
-              later evidence sources are not yet checked.
+              Stable snapshot as of {formatDate(property.asOf)}; each evidence
+              source reports its own coverage and freshness below.
             </span>
           </div>
+          <Link
+            className="tenant-experience-link"
+            href={`/reviews/new?propertyId=${property.id}`}
+          >
+            Share a private tenant experience <ArrowRight aria-hidden="true" />
+          </Link>
         </section>
+        <PublicReviewList endpoint={`/api/properties/${property.id}/reviews`} />
 
         <section
           className="unit-switcher"
@@ -555,7 +583,8 @@ export function PropertyReport({
                               <p className="freshness-copy">
                                 {freshnessLabel(
                                   record.retrievedAt,
-                                  record.source.staleAfterHours
+                                  record.source.staleAfterHours,
+                                  property.asOf
                                 )}
                                 . Source freshness target:{" "}
                                 {record.source.staleAfterHours
@@ -733,7 +762,8 @@ export function PropertyReport({
                       .{" "}
                       {freshnessLabel(
                         selectedUnit.rentRecord.retrievedAt,
-                        selectedUnit.rentRecord.source.staleAfterHours
+                        selectedUnit.rentRecord.source.staleAfterHours,
+                        property.asOf
                       )}
                       .
                     </p>
@@ -759,28 +789,173 @@ export function PropertyReport({
 
             <section
               className="report-section"
+              id="relationships"
+              aria-labelledby="relationships-heading"
+            >
+              <div className="section-heading">
+                <p className="eyebrow">Sourced, time-bound relationships</p>
+                <h2 id="relationships-heading">Owner and management graph</h2>
+                <p>
+                  These fictional relationships preserve source wording,
+                  validity, match method, and confidence. Possible matches are
+                  never presented as confirmed.
+                </p>
+              </div>
+              <div className="relationship-grid">
+                {property.relationshipGraph.propertyRelationships.map(
+                  (relationship) => (
+                    <article key={relationship.id}>
+                      <EvidenceLabel tone="status">
+                        {relationship.reviewState
+                          .toLowerCase()
+                          .replace("_", " ")}
+                      </EvidenceLabel>
+                      <h3>
+                        {relationship.entity.type === "ORGANIZATION" ? (
+                          <Link
+                            href={`/organization/${relationship.entity.id}`}
+                          >
+                            {relationship.entity.displayName}
+                          </Link>
+                        ) : (
+                          relationship.entity.displayName
+                        )}
+                      </h3>
+                      <p>
+                        {relationshipRole(relationship.role)} ·{" "}
+                        {relationship.isCurrent ? "Current" : "Historical"}
+                      </p>
+                      <p>{relationship.wording}</p>
+                      <dl>
+                        <div>
+                          <dt>Match method</dt>
+                          <dd>{matchMethod(relationship.matchMethod)}</dd>
+                        </div>
+                        <div>
+                          <dt>Entity confidence</dt>
+                          <dd>
+                            {relationship.confidence === null
+                              ? "Not assigned"
+                              : `${Math.round(relationship.confidence * 100)}%`}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Valid from</dt>
+                          <dd>{relationship.validity.from ?? "Unknown"}</dd>
+                        </div>
+                        <div>
+                          <dt>Valid to</dt>
+                          <dd>{relationship.validity.to ?? "Open-ended"}</dd>
+                        </div>
+                      </dl>
+                      <a
+                        href={relationship.source.url}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        {relationship.source.name}{" "}
+                        <ExternalLink aria-hidden="true" />
+                      </a>
+                    </article>
+                  )
+                )}
+              </div>
+              {property.relationshipGraph.organizationRelationships.map(
+                (relationship) => (
+                  <div className="source-note" key={relationship.id}>
+                    <EvidenceLabel tone="confidence">
+                      {relationship.reviewState.toLowerCase().replace("_", " ")}
+                    </EvidenceLabel>
+                    <p>
+                      Parent link: {relationship.parent.displayName} ·{" "}
+                      {matchMethod(relationship.matchMethod)} · confidence{" "}
+                      {relationship.confidence === null
+                        ? "not assigned"
+                        : `${Math.round(relationship.confidence * 100)}%`}
+                      . {relationship.wording}
+                    </p>
+                  </div>
+                )
+              )}
+              {property.relationshipGraph.propertyRelationships.length === 0 ? (
+                <p className="record-empty">
+                  No relationship research is available. This is not evidence
+                  that no owner or manager exists.
+                </p>
+              ) : null}
+            </section>
+
+            <section
+              className="report-section"
               id="report-coverage"
               aria-labelledby="coverage-heading"
             >
               <div className="section-heading">
-                <p className="eyebrow">Remaining explicit empty states</p>
-                <h2 id="coverage-heading">Other evidence not yet checked</h2>
+                <p className="eyebrow">Snapshot provenance</p>
+                <h2 id="coverage-heading">Source coverage and freshness</h2>
                 <p>
-                  These sections are report placeholders, not findings and not
-                  proof of a clean history.
+                  Stable report snapshot as of {formatDate(property.asOf)}. Each
+                  source has its own freshness target; no match, not checked,
+                  unavailable, and error never imply a clean history.
                 </p>
               </div>
-              <div className="empty-domain-grid">
-                {unavailableDomains.map((domain) => (
-                  <article key={domain.title}>
+              <div className="coverage-grid">
+                {property.sourceCoverage.map((coverage) => (
+                  <article
+                    key={`${coverage.source.name}-${coverage.scope.type}`}
+                  >
                     <EvidenceLabel tone="confidence">
-                      Data unavailable
+                      {coverageLabel(coverage.state)}
                     </EvidenceLabel>
-                    <h3>{domain.title}</h3>
-                    <p>{domain.description}</p>
-                    <strong>Not yet checked</strong>
+                    <h3>{coverage.source.name}</h3>
+                    <p>{coverage.statusDetail}</p>
+                    <p>Scope: {coverageScopeLabel(coverage.scope, property)}</p>
+                    <strong>
+                      {coverage.isStale === true
+                        ? "Stale for this source"
+                        : coverage.isStale === false
+                          ? "Within this source’s freshness window"
+                          : "Freshness cannot be determined"}
+                    </strong>
+                    <small>
+                      Last checked: {formatDate(coverage.checkedAt)} · target:{" "}
+                      {coverage.source.targetRefreshHours === null
+                        ? "not established"
+                        : `${coverage.source.targetRefreshHours} hours`}
+                    </small>
                   </article>
                 ))}
+              </div>
+              <div className="change-history">
+                <h3>Since last update</h3>
+                {property.changes.length === 0 ? (
+                  <p>No durable change events are available.</p>
+                ) : (
+                  <ol>
+                    {property.changes.map((change) => (
+                      <li key={change.id}>
+                        <strong>
+                          {change.changeType.toLowerCase()} · {change.summary}
+                        </strong>
+                        <span>
+                          {formatDate(change.observedAt)} · {change.source.name}
+                        </span>
+                        <details>
+                          <summary>
+                            View preserved before and after values
+                          </summary>
+                          <pre>
+                            {JSON.stringify(
+                              { after: change.after, before: change.before },
+                              null,
+                              2
+                            )}
+                          </pre>
+                        </details>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
             </section>
           </div>
@@ -790,26 +965,17 @@ export function PropertyReport({
             <p className="eyebrow">Source coverage</p>
             <h2 id="source-title">What this report checked</h2>
             <ul>
-              <li>
-                <span>Demo property seed</span>
-                <strong>Basic facts available</strong>
-              </li>
-              <li>
-                <span>Berkeley Rent Board</span>
-                <strong>Fictional unit fixtures available</strong>
-              </li>
-              <li>
-                <span>Permits and inspections</span>
-                <strong>Fictional record fixtures available</strong>
-              </li>
-              <li>
-                <span>Verified tenant reports</span>
-                <strong>Not yet available</strong>
-              </li>
-              <li>
-                <span>Ownership and management</span>
-                <strong>Not yet researched</strong>
-              </li>
+              {property.sourceCoverage.map((coverage) => (
+                <li
+                  key={`aside-${coverage.source.name}-${coverage.scope.type}`}
+                >
+                  <span>{coverage.source.name}</span>
+                  <strong>
+                    {coverageLabel(coverage.state)}
+                    {coverage.isStale === true ? " · stale" : ""}
+                  </strong>
+                </li>
+              ))}
             </ul>
             <p className="source-warning">
               Low source coverage means insufficient information. It must never

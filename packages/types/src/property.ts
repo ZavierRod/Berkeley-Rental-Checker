@@ -4,6 +4,11 @@ import {
   publicOfficialRecordSchema,
   publicRentRecordSchema
 } from "./evidence.js";
+import {
+  publicEvidenceChangeSchema,
+  publicSourceCoverageSchema
+} from "./coverage.js";
+import { publicRelationshipGraphSchema } from "./relationships.js";
 
 const currentYear = new Date().getUTCFullYear();
 
@@ -261,6 +266,8 @@ export const publicPropertySchema = z.object({
     state: z.string()
   }),
   aliases: z.array(publicAddressAliasSchema),
+  asOf: z.iso.datetime(),
+  changes: z.array(publicEvidenceChangeSchema),
   demoData: z.literal(true),
   demoNotice: z.literal(demoDataNotice),
   id: z.uuid(),
@@ -269,11 +276,13 @@ export const publicPropertySchema = z.object({
   officialRecords: z.array(publicOfficialRecordSchema),
   parcelNumber: z.string().nullable(),
   propertyType: z.string().nullable(),
+  relationshipGraph: publicRelationshipGraphSchema,
   scope: z.object({
     propertyId: z.uuid(),
     type: z.literal("PROPERTY")
   }),
   sourceReviewedAt: z.iso.datetime().nullable(),
+  sourceCoverage: z.array(publicSourceCoverageSchema),
   unitCount: z.number().int().nullable(),
   units: z.array(publicUnitSchema),
   yearBuilt: z.number().int().nullable()

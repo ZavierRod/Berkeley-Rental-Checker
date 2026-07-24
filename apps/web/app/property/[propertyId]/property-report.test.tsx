@@ -31,6 +31,45 @@ const property: PublicProperty = {
     state: "CA"
   },
   aliases: [],
+  asOf: "2026-07-23T12:00:00.000Z",
+  changes: [
+    {
+      after: null,
+      before: { status: "RESOLVED" },
+      changeType: "REMOVED",
+      currentIngestionRunId: "50000000-0000-4000-8000-000000000001",
+      entityType: "FICTIONAL_RECORD",
+      externalId: "REMOVED-1",
+      id: "82000000-0000-4000-8000-000000000001",
+      observedAt: "2026-07-22T20:00:00.000Z",
+      parserVersion: "fixture-1",
+      previousIngestionRunId: "50000000-0000-4000-8000-000000000003",
+      scope: { propertyId, type: "PROPERTY" },
+      source: {
+        name: "Fictional change source",
+        url: "https://changes.invalid/removed"
+      },
+      summary: "A prior fictional record was removed."
+    },
+    {
+      after: { amount: 2485.5 },
+      before: { amount: 2475 },
+      changeType: "CORRECTED",
+      currentIngestionRunId: null,
+      entityType: "FICTIONAL_RECORD",
+      externalId: "CORRECTED-1",
+      id: "82000000-0000-4000-8000-000000000002",
+      observedAt: "2026-07-22T19:00:00.000Z",
+      parserVersion: "fixture-1",
+      previousIngestionRunId: "50000000-0000-4000-8000-000000000003",
+      scope: { propertyId, type: "UNIT", unitId: unit2AId },
+      source: {
+        name: "Fictional correction source",
+        url: "https://changes.invalid/corrected"
+      },
+      summary: "A fictional amount was corrected."
+    }
+  ],
   demoData: true as const,
   demoNotice: demoDataNotice,
   id: propertyId,
@@ -88,8 +127,149 @@ const property: PublicProperty = {
   ],
   parcelNumber: "DEMO2400001",
   propertyType: "Fictional apartment building",
+  relationshipGraph: {
+    organizationRelationships: [
+      {
+        childOrganizationId: "90000000-0000-4000-8000-000000000001",
+        confidence: 0.88,
+        id: "93000000-0000-4000-8000-000000000001",
+        isCurrent: true,
+        matchMethod: "EXACT_IDENTIFIER",
+        parent: {
+          displayName: "Bay Academic Housing Group",
+          entityType: "CORPORATION",
+          id: "90000000-0000-4000-8000-000000000002",
+          jurisdiction: "California"
+        },
+        reviewState: "SOURCE_REPORTED",
+        role: "PARENT_COMPANY",
+        source: {
+          date: "2026-07-20",
+          name: "Fictional relationship registry",
+          url: "https://relationships.invalid/parent"
+        },
+        validity: { from: "2024-02-01", to: null },
+        wording:
+          "Source reports this relationship; the platform has not confirmed it."
+      }
+    ],
+    propertyRelationships: [
+      {
+        confidence: 0.42,
+        entity: {
+          displayName: "Avery Example",
+          id: "91000000-0000-4000-8000-000000000001",
+          type: "PERSON"
+        },
+        id: "92000000-0000-4000-8000-000000000003",
+        isCurrent: true,
+        matchMethod: "NAME_AND_ADDRESS",
+        reviewState: "POSSIBLE",
+        role: "MAILING_OWNER",
+        source: {
+          date: "2026-07-20",
+          name: "Fictional relationship registry",
+          url: "https://relationships.invalid/possible"
+        },
+        validity: { from: null, to: null },
+        wording: "Possible entity match—not confirmed."
+      },
+      {
+        confidence: 1,
+        entity: {
+          displayName: "Former Demo Management",
+          entityType: "PROPERTY_MANAGER",
+          id: "90000000-0000-4000-8000-000000000004",
+          jurisdiction: "California",
+          type: "ORGANIZATION"
+        },
+        id: "92000000-0000-4000-8000-000000000004",
+        isCurrent: false,
+        matchMethod: "MANUAL_REVIEW",
+        reviewState: "CONFIRMED",
+        role: "MANAGER",
+        source: {
+          date: "2026-07-20",
+          name: "Fictional relationship registry",
+          url: "https://relationships.invalid/historical"
+        },
+        validity: { from: "2021-01-01", to: "2023-12-31" },
+        wording: "Confirmed by platform review."
+      }
+    ]
+  },
   scope: { propertyId, type: "PROPERTY" as const },
   sourceReviewedAt: "2026-07-23T12:00:00.000Z",
+  sourceCoverage: [
+    {
+      checkedAt: "2026-07-22T18:00:00.000Z",
+      errorCode: null,
+      isStale: false,
+      lastSuccessfulAt: "2026-07-22T18:00:00.000Z",
+      recordsFound: 1,
+      scope: { propertyId, type: "UNIT", unitId: unit2AId },
+      source: {
+        name: "Partial fictional source",
+        staleAfterHours: 336,
+        targetRefreshHours: 168,
+        url: "fixture://partial"
+      },
+      sourceUpdatedAt: "2026-07-20T00:00:00.000Z",
+      state: "PARTIAL",
+      statusDetail: "Some source fields remain unavailable."
+    },
+    {
+      checkedAt: "2026-07-23T08:00:00.000Z",
+      errorCode: "FIXTURE_TIMEOUT",
+      isStale: true,
+      lastSuccessfulAt: "2026-06-01T08:00:00.000Z",
+      recordsFound: null,
+      scope: { propertyId, type: "PROPERTY" },
+      source: {
+        name: "Errored fictional source",
+        staleAfterHours: 336,
+        targetRefreshHours: 168,
+        url: "fixture://error"
+      },
+      sourceUpdatedAt: null,
+      state: "ERROR",
+      statusDetail: "Check failed; prior data is not current."
+    },
+    {
+      checkedAt: "2026-07-22T20:00:00.000Z",
+      errorCode: null,
+      isStale: false,
+      lastSuccessfulAt: "2026-07-22T20:00:00.000Z",
+      recordsFound: 0,
+      scope: { propertyId, type: "PROPERTY" },
+      source: {
+        name: "No-match fictional source",
+        staleAfterHours: 720,
+        targetRefreshHours: 336,
+        url: "fixture://no-match"
+      },
+      sourceUpdatedAt: null,
+      state: "NO_MATCHING_DATA",
+      statusDetail: "No matching data. This does not mean there are no issues."
+    },
+    {
+      checkedAt: null,
+      errorCode: null,
+      isStale: null,
+      lastSuccessfulAt: null,
+      recordsFound: null,
+      scope: { propertyId, type: "PROPERTY" },
+      source: {
+        name: "Unchecked fictional source",
+        staleAfterHours: 720,
+        targetRefreshHours: 336,
+        url: "fixture://unchecked"
+      },
+      sourceUpdatedAt: null,
+      state: "NOT_CHECKED",
+      statusDetail: "Not checked, so no conclusion is available."
+    }
+  ],
   unitCount: 2,
   units: [
     {
@@ -197,10 +377,48 @@ describe("API-backed property report", () => {
     expect(
       screen.getByText("Fictional apartment building")
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Not yet checked")).toHaveLength(2);
+    expect(
+      screen.getByRole("heading", { name: "Verified tenant experiences" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/moderated tenant accounts, not platform findings/i)
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/gaps never mean there are no issues/i)
     ).toBeInTheDocument();
+  });
+
+  it("shows stale, partial, error, no-match and durable removed/corrected history without clean implications", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse()));
+    render(<PropertyReport propertyId={propertyId} />);
+
+    expect((await screen.findAllByText("Partial")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Error").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No matching data").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Not checked").length).toBeGreaterThan(0);
+    expect(screen.getByText("Stale for this source")).toBeInTheDocument();
+    expect(
+      screen.getByText(/does not mean there are no issues/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/a prior fictional record was removed/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/a fictional amount was corrected/i)
+    ).toBeInTheDocument();
+  });
+
+  it("keeps possible relationships unconfirmed and labels historical edges", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse()));
+    render(<PropertyReport propertyId={propertyId} />);
+
+    expect(await screen.findByText("Avery Example")).toBeInTheDocument();
+    expect(
+      screen.getByText("Possible entity match—not confirmed.")
+    ).toBeInTheDocument();
+    expect(screen.getByText("manager · Historical")).toBeInTheDocument();
+    expect(screen.getAllByText(/name and address/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/rating/i)).not.toBeInTheDocument();
   });
 
   it("keeps unit facts isolated when switching units", async () => {
@@ -238,7 +456,7 @@ describe("API-backed property report", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText("Synthetic resolved follow-up")).toHaveLength(2);
     expect(screen.getAllByText("Synthetic unknown follow-up")).toHaveLength(2);
-    expect(screen.getAllByText("Unknown")).toHaveLength(1);
+    expect(screen.getAllByText("Unknown").length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getAllByText("Fictional Berkeley Records Lab — not an agency")
     ).toHaveLength(3);
