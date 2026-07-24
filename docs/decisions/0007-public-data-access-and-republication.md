@@ -1,11 +1,13 @@
 # ADR 0007: Source approval before ingestion or republication
 
-- **Status:** Provisional — this is a conservative operating rule pending T09
-  and legal review, not a finding that any source is licensed.
+- **Status:** Accepted as the conservative operating rule after T09; every
+  real source still requires exact human/legal approval, so this is not a
+  finding that any source is licensed.
 - **Owner:** Data Steward and Legal
 - **Decision date:** 2026-07-23
-- **Review trigger:** T09 completion, a source changes terms/access, a public
-  records response arrives, or counsel issues new guidance.
+- **Review trigger:** A source receives or loses exact approval, changes
+  terms/access, a public-records response arrives, or counsel issues new
+  guidance.
 
 ## Context
 
@@ -44,3 +46,7 @@ disabled without destroying its audit history, subject to retention rules.
 
 The Data Steward and appropriate counsel must approve each real source and use.
 This ADR grants no data right and makes no legal conclusion.
+
+T09's July 23, 2026 audit approved no real source. Its conditional first
+recommendation remains disabled until the written questions in
+`docs/data-sources.md` are resolved.

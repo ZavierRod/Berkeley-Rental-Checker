@@ -7,4 +7,331 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Product tables are intentionally deferred until Task T04.
+enum AddressAliasStatus {
+  ACTIVE
+  SUPERSEDED
+  REJECTED
+}
+
+enum ResearchRequestStatus {
+  QUEUED
+  RESEARCHING
+  COMPLETED
+  DISMISSED
+}
+
+enum DataSourceApprovalStatus {
+  PROTOTYPE_APPROVED
+  NEEDS_PERMISSION_REVIEW
+  UNSUITABLE
+  UNKNOWN
+}
+
+enum DataSourceType {
+  OPEN_DATA
+  OFFICIAL_PORTAL
+  PUBLIC_RECORDS
+  ORGANIZATION_WEBSITE
+  FICTIONAL_FIXTURE
+}
+
+enum IngestionRunStatus {
+  RUNNING
+  SUCCEEDED
+  PARTIAL
+  FAILED
+}
+
+enum OfficialRecordStatus {
+  ACTIVE
+  RESOLVED
+  UNKNOWN
+}
+
+enum OfficialRecordSeverity {
+  INFORMATIONAL
+  LOW
+  MEDIUM
+  HIGH
+  UNKNOWN
+}
+
+enum OfficialRecordScope {
+  PROPERTY
+  UNIT
+}
+
+enum RentCoverage {
+  FULLY_COVERED
+  PARTIALLY_COVERED
+  EXEMPT_OR_OTHER
+  UNKNOWN
+}
+
+enum RentFieldState {
+  REPORTED
+  BLANK
+  UNAVAILABLE
+  NOT_APPLICABLE
+  UNKNOWN
+}
+
+model Property {
+  id                String  @id @default(uuid()) @db.Uuid
+  displayAddress    String  @map("display_address") @db.VarChar(240)
+  normalizedAddress String  @unique(map: "properties_normalized_address_key") @map("normalized_address") @db.VarChar(240)
+  streetNumber      String  @map("street_number") @db.VarChar(20)
+  streetName        String  @map("street_name") @db.VarChar(160)
+  city              String  @db.VarChar(100)
+  state             String  @db.Char(2)
+  postalCode        String  @map("postal_code") @db.VarChar(10)
+  parcelNumber      String? @map("parcel_number") @db.VarChar(40)
+
+  latitude  Decimal?                                  @db.Decimal(9, 6)
+  longitude Decimal?                                  @db.Decimal(9, 6)
+  location  Unsupported("geography(Point, 4326)")?
+
+  propertyType String? @map("property_type") @db.VarChar(80)
+  unitCount    Int?    @map("unit_count")
+  yearBuilt    Int?    @map("year_built")
+  neighborhood String? @db.VarChar(120)
+
+  isFictional     Boolean   @default(false) @map("is_fictional")
+  sourceReviewedAt DateTime? @map("source_reviewed_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  addressAliases AddressAlias[]
+  officialRecords OfficialRecord[]
+  units          Unit[]
+
+  @@index([parcelNumber], map: "properties_parcel_number_idx")
+  @@map("properties")
+}
+
+model AddressAlias {
+  id                String             @id @default(uuid()) @db.Uuid
+  propertyId        String             @map("property_id") @db.Uuid
+  displayAddress    String             @map("display_address") @db.VarChar(240)
+  normalizedAddress String             @map("normalized_address") @db.VarChar(240)
+  source            String             @db.VarChar(120)
+  status            AddressAliasStatus @default(ACTIVE)
+  supersededById    String?            @map("superseded_by_id") @db.Uuid
+  isFictional       Boolean            @default(false) @map("is_fictional")
+  sourceReviewedAt  DateTime?          @map("source_reviewed_at") @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property     Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  supersededBy AddressAlias?  @relation("AddressAliasSupersession", fields: [supersededById], references: [id], onDelete: Restrict)
+  supersedes   AddressAlias[] @relation("AddressAliasSupersession")
+
+  @@index([propertyId], map: "address_aliases_property_id_idx")
+  @@index([normalizedAddress], map: "address_aliases_normalized_address_idx")
+  @@index([supersededById], map: "address_aliases_superseded_by_id_idx")
+  @@map("address_aliases")
+}
+
+model Unit {
+  id                  String   @id @default(uuid()) @db.Uuid
+  propertyId          String   @map("property_id") @db.Uuid
+  unitLabel           String   @map("unit_label") @db.VarChar(80)
+  normalizedUnitLabel String   @map("normalized_unit_label") @db.VarChar(80)
+  bedroomCount        Decimal? @map("bedroom_count") @db.Decimal(4, 2)
+  bathroomCount       Decimal? @map("bathroom_count") @db.Decimal(4, 2)
+  isFictional         Boolean  @default(false) @map("is_fictional")
+  sourceReviewedAt    DateTime? @map("source_reviewed_at") @db.Timestamptz(3)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  officialRecords OfficialRecord[]
+  rentRecords     RentRecord[]
+
+  @@unique([propertyId, normalizedUnitLabel], map: "units_property_id_normalized_unit_label_key")
+  @@index([propertyId], map: "units_property_id_idx")
+  @@map("units")
+}
+
+model UnmatchedSearchLog {
+  id              String   @id @default(uuid()) @db.Uuid
+  normalizedQuery String   @unique(map: "unmatched_search_logs_normalized_query_key") @map("normalized_query") @db.VarChar(240)
+  searchCount     Int      @default(1) @map("search_count")
+  firstSearchedAt DateTime @default(now()) @map("first_searched_at") @db.Timestamptz(3)
+  lastSearchedAt  DateTime @default(now()) @map("last_searched_at") @db.Timestamptz(3)
+
+  @@index([lastSearchedAt], map: "unmatched_search_logs_last_searched_at_idx")
+  @@map("unmatched_search_logs")
+}
+
+model ResearchRequest {
+  id                String                @id @default(uuid()) @db.Uuid
+  displayAddress    String                @map("display_address") @db.VarChar(240)
+  normalizedAddress String                @unique(map: "research_requests_normalized_address_key") @map("normalized_address") @db.VarChar(240)
+  status            ResearchRequestStatus @default(QUEUED)
+  requestCount      Int                   @default(1) @map("request_count")
+  firstRequestedAt  DateTime              @default(now()) @map("first_requested_at") @db.Timestamptz(3)
+  lastRequestedAt   DateTime              @default(now()) @map("last_requested_at") @db.Timestamptz(3)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, lastRequestedAt], map: "research_requests_queue_idx")
+  @@map("research_requests")
+}
+
+model DataSource {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  slug                String                   @unique(map: "data_sources_slug_key") @db.VarChar(100)
+  name                String                   @db.VarChar(160)
+  baseUrl             String                   @map("base_url") @db.VarChar(500)
+  sourceType          DataSourceType           @map("source_type")
+  approvalStatus      DataSourceApprovalStatus @default(UNKNOWN) @map("approval_status")
+  accessMethod        String                   @map("access_method") @db.VarChar(160)
+  termsNotes          String                   @map("terms_notes") @db.Text
+  termsReviewedAt     DateTime?                @map("terms_reviewed_at") @db.Timestamptz(3)
+  parserVersion       String                   @map("parser_version") @db.VarChar(80)
+  targetRefreshHours  Int?                     @map("target_refresh_hours")
+  staleAfterHours     Int?                     @map("stale_after_hours")
+  rawRetentionAllowed Boolean                  @default(false) @map("raw_retention_allowed")
+  isFictional         Boolean                  @default(false) @map("is_fictional")
+  enabled             Boolean                  @default(false)
+  lastSuccessfulAt    DateTime?                @map("last_successful_at") @db.Timestamptz(3)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  ingestionRuns IngestionRun[]
+  officialRecords OfficialRecord[]
+  rentRecords     RentRecord[]
+  sourceRecords SourceRecord[]
+
+  @@index([approvalStatus, enabled], map: "data_sources_approval_enabled_idx")
+  @@map("data_sources")
+}
+
+model IngestionRun {
+  id               String             @id @default(uuid()) @db.Uuid
+  dataSourceId     String             @map("data_source_id") @db.Uuid
+  jobKey           String             @map("job_key") @db.VarChar(200)
+  status           IngestionRunStatus @default(RUNNING)
+  parserVersion    String             @map("parser_version") @db.VarChar(80)
+  adapterVersion   String             @map("adapter_version") @db.VarChar(80)
+  contractVersion  String             @map("contract_version") @db.VarChar(20)
+  retrievedAt      DateTime           @map("retrieved_at") @db.Timestamptz(3)
+  startedAt        DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt       DateTime?          @map("finished_at") @db.Timestamptz(3)
+  recordsRead      Int                @default(0) @map("records_read")
+  recordsCreated   Int                @default(0) @map("records_created")
+  recordsUpdated   Int                @default(0) @map("records_updated")
+  recordsUnchanged Int                @default(0) @map("records_unchanged")
+  recordsFailed    Int                @default(0) @map("records_failed")
+  retryCount       Int                @default(0) @map("retry_count")
+  errorSummary     Json?              @map("error_summary")
+  metrics          Json?
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  dataSource    DataSource     @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  officialRecords OfficialRecord[]
+  rentRecords     RentRecord[]
+  sourceRecords SourceRecord[]
+
+  @@unique([dataSourceId, jobKey], map: "ingestion_runs_source_job_key_key")
+  @@index([dataSourceId, startedAt], map: "ingestion_runs_source_started_at_idx")
+  @@index([status, startedAt], map: "ingestion_runs_status_started_at_idx")
+  @@map("ingestion_runs")
+}
+
+model SourceRecord {
+  id                String   @id @default(uuid()) @db.Uuid
+  dataSourceId      String   @map("data_source_id") @db.Uuid
+  ingestionRunId    String   @map("ingestion_run_id") @db.Uuid
+  externalId        String   @map("external_id") @db.VarChar(200)
+  normalizedPayload Json     @map("normalized_payload")
+  payloadHash       String   @map("payload_hash") @db.Char(64)
+  rawPayload        Json?    @map("raw_payload")
+  rawReference      String?  @map("raw_reference") @db.VarChar(1000)
+  sourceUpdatedAt   DateTime? @map("source_updated_at") @db.Timestamptz(3)
+  retrievedAt       DateTime @map("retrieved_at") @db.Timestamptz(3)
+  parserVersion     String   @map("parser_version") @db.VarChar(80)
+  isFictional       Boolean  @default(false) @map("is_fictional")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  dataSource   DataSource   @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  ingestionRun IngestionRun @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
+
+  @@unique([dataSourceId, externalId], map: "source_records_source_external_id_key")
+  @@index([ingestionRunId], map: "source_records_ingestion_run_id_idx")
+  @@index([dataSourceId, retrievedAt], map: "source_records_source_retrieved_at_idx")
+  @@map("source_records")
+}
+
+model OfficialRecord {
+  id             String                 @id @default(uuid()) @db.Uuid
+  propertyId     String                 @map("property_id") @db.Uuid
+  unitId         String?                @map("unit_id") @db.Uuid
+  dataSourceId   String                 @map("data_source_id") @db.Uuid
+  ingestionRunId String                 @map("ingestion_run_id") @db.Uuid
+  externalId     String                 @map("external_id") @db.VarChar(200)
+  title          String                 @db.VarChar(240)
+  description    String                 @db.Text
+  status         OfficialRecordStatus
+  severity       OfficialRecordSeverity
+  scope          OfficialRecordScope
+  sourceName     String                 @map("source_name") @db.VarChar(160)
+  sourceUrl      String                 @map("source_url") @db.VarChar(1000)
+  rawReference   String?                @map("raw_reference") @db.VarChar(1000)
+  openedAt       DateTime?              @map("opened_at") @db.Timestamptz(3)
+  resolvedAt     DateTime?              @map("resolved_at") @db.Timestamptz(3)
+  retrievedAt    DateTime               @map("retrieved_at") @db.Timestamptz(3)
+  parserVersion  String                 @map("parser_version") @db.VarChar(80)
+  isFictional    Boolean                @default(false) @map("is_fictional")
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property     Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit         Unit?        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  dataSource   DataSource   @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  ingestionRun IngestionRun @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
+
+  @@unique([dataSourceId, externalId], map: "official_records_source_external_id_key")
+  @@index([propertyId, status, openedAt], map: "official_records_property_status_opened_idx")
+  @@index([unitId], map: "official_records_unit_id_idx")
+  @@index([ingestionRunId], map: "official_records_ingestion_run_id_idx")
+  @@map("official_records")
+}
+
+model RentRecord {
+  id                       String         @id @default(uuid()) @db.Uuid
+  unitId                   String         @map("unit_id") @db.Uuid
+  dataSourceId             String         @map("data_source_id") @db.Uuid
+  ingestionRunId           String         @map("ingestion_run_id") @db.Uuid
+  externalId               String         @map("external_id") @db.VarChar(200)
+  coverage                 RentCoverage
+  coverageDetail           String         @map("coverage_detail") @db.Text
+  initialRent              Decimal?       @map("initial_rent") @db.Decimal(12, 2)
+  initialRentState         RentFieldState @map("initial_rent_state")
+  currentRent              Decimal?       @map("current_rent") @db.Decimal(12, 2)
+  currentRentState         RentFieldState @map("current_rent_state")
+  apparentRentCeiling      Decimal?       @map("apparent_rent_ceiling") @db.Decimal(12, 2)
+  apparentRentCeilingState RentFieldState @map("apparent_rent_ceiling_state")
+  tenancyStartDate         DateTime?      @map("tenancy_start_date") @db.Date
+  tenancyStartDateState    RentFieldState @map("tenancy_start_date_state")
+  sourceName               String         @map("source_name") @db.VarChar(160)
+  sourceUrl                String         @map("source_url") @db.VarChar(1000)
+  rawReference             String?        @map("raw_reference") @db.VarChar(1000)
+  retrievedAt              DateTime       @map("retrieved_at") @db.Timestamptz(3)
+  parserVersion            String         @map("parser_version") @db.VarChar(80)
+  isFictional              Boolean        @default(false) @map("is_fictional")
+  createdAt                DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  dataSource   DataSource   @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  ingestionRun IngestionRun @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
+
+  @@unique([dataSourceId, externalId], map: "rent_records_source_external_id_key")
+  @@index([unitId, retrievedAt], map: "rent_records_unit_retrieved_idx")
+  @@index([ingestionRunId], map: "rent_records_ingestion_run_id_idx")
+  @@map("rent_records")
+}

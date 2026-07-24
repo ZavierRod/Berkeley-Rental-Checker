@@ -12,12 +12,13 @@ import {
   ExternalLink,
   FileClock,
   MapPin,
-  Search,
   ShieldCheck,
   TriangleAlert
 } from "lucide-react";
 
-import { Button, EvidenceLabel } from "@repo/ui";
+import { EvidenceLabel } from "@repo/ui";
+
+import { AddressAutocomplete } from "./address-autocomplete";
 
 const unitData = {
   "2A": {
@@ -87,11 +88,6 @@ export function Prototype() {
   const [selectedUnit, setSelectedUnit] = useState<UnitId>("2A");
   const unit = unitData[selectedUnit];
 
-  function showReport(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    document.querySelector<HTMLElement>("#demo-report")?.focus();
-  }
-
   return (
     <>
       <div className="demo-banner" role="status">
@@ -124,21 +120,7 @@ export function Prototype() {
               into one careful report—without pretending uncertainty is proof.
             </p>
 
-            <form className="address-search" onSubmit={showReport}>
-              <label htmlFor="address">Try the fictional demo address</label>
-              <div>
-                <Search aria-hidden="true" />
-                <input
-                  id="address"
-                  name="address"
-                  defaultValue="2400 Demo Lane, Berkeley, CA"
-                />
-                <Button type="submit">
-                  View report <ArrowRight aria-hidden="true" />
-                </Button>
-              </div>
-              <p>No account needed for this static prototype.</p>
-            </form>
+            <AddressAutocomplete />
           </div>
 
           <div className="hero-brief" aria-label="Example decision brief">

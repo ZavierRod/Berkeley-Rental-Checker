@@ -1,0 +1,826 @@
+"use client";
+
+import React from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Check,
+  CircleHelp,
+  ClipboardCheck,
+  ExternalLink,
+  RefreshCw,
+  SearchCheck
+} from "lucide-react";
+
+import {
+  publicPropertySchema,
+  type PublicOfficialRecord,
+  type PublicProperty,
+  type PublicRentRecord,
+  type PublicUnit
+} from "@repo/types";
+import { EvidenceLabel } from "@repo/ui";
+
+const apiOrigin =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
+  "http://localhost:3001";
+
+type LoadState =
+  | { status: "loading" }
+  | { status: "not-found" }
+  | { message: string; status: "error" }
+  | { property: PublicProperty; status: "ready" };
+
+const unavailableDomains = [
+  {
+    description:
+      "No verified tenant-experience source is connected to this report.",
+    title: "Verified tenant experiences"
+  },
+  {
+    description:
+      "Ownership and management relationships have not been researched.",
+    title: "Owner and management"
+  }
+] as const;
+
+const officialGroups = [
+  { key: "ACTIVE", label: "Active", explanation: "Source reports active" },
+  {
+    key: "RESOLVED",
+    label: "Resolved history",
+    explanation: "Source reports resolved"
+  },
+  {
+    key: "UNKNOWN",
+    label: "Status unknown",
+    explanation: "Source status is incomplete"
+  }
+] as const;
+
+function displayValue(value: null | number | string, suffix = ""): string {
+  return value == null || value === ""
+    ? "Unavailable"
+    : `${String(value)}${suffix}`;
+}
+
+function formatDate(value: string | null): string {
+  if (value === null) {
+    return "Not yet reviewed";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeZone: "UTC"
+  }).format(new Date(value));
+}
+
+function recordScope(record: PublicOfficialRecord, property: PublicProperty) {
+  if (record.scope.type === "PROPERTY") return "Entire property";
+  return (
+    property.units.find((unit) => unit.id === record.scope.unitId)?.label ??
+    "Unknown unit"
+  );
+}
+
+function rentCoverageLabel(coverage: PublicRentRecord["coverage"]): string {
+  return {
+    EXEMPT_OR_OTHER: "Exempt or other",
+    FULLY_COVERED: "Fully covered",
+    PARTIALLY_COVERED: "Partially covered",
+    UNKNOWN: "Unknown"
+  }[coverage];
+}
+
+function rentFieldLabel(
+  field: { state: string; value: number | string | null },
+  kind: "date" | "money"
+): string {
+  if (field.state === "REPORTED" && field.value !== null) {
+    if (kind === "date") return formatDate(String(field.value));
+    return new Intl.NumberFormat("en-US", {
+      currency: "USD",
+      style: "currency"
+    }).format(Number(field.value));
+  }
+  return (
+    {
+      BLANK: "Blank in source",
+      NOT_APPLICABLE: "Not applicable",
+      UNKNOWN: "Unknown",
+      UNAVAILABLE: "Unavailable"
+    }[field.state] ?? "Unknown"
+  );
+}
+
+function freshnessLabel(
+  retrievedAt: string,
+  staleAfterHours: number | null
+): string {
+  if (staleAfterHours === null) return "Freshness window not established";
+  const staleAt =
+    new Date(retrievedAt).getTime() + staleAfterHours * 60 * 60 * 1000;
+  return Date.now() > staleAt
+    ? "Older than the source freshness window"
+    : "Within the source freshness window";
+}
+
+function bedroomLabel(unit: PublicUnit | null): string {
+  if (unit?.bedroomCount == null) {
+    return "Unavailable";
+  }
+
+  return unit.bedroomCount === 0
+    ? "Studio"
+    : `${unit.bedroomCount} ${unit.bedroomCount === 1 ? "bedroom" : "bedrooms"}`;
+}
+
+function bathroomLabel(unit: PublicUnit | null): string {
+  if (unit?.bathroomCount == null) {
+    return "Unavailable";
+  }
+
+  return `${unit.bathroomCount} ${unit.bathroomCount === 1 ? "bathroom" : "bathrooms"}`;
+}
+
+export function PropertyReport({
+  initialUnitId,
+  propertyId
+}: {
+  initialUnitId?: string;
+  propertyId: string;
+}) {
+  const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
+  const [selectedUnitId, setSelectedUnitId] = useState(initialUnitId);
+
+  const load = useCallback(async () => {
+    setLoadState({ status: "loading" });
+
+    try {
+      const response = await fetch(
+        `${apiOrigin}/api/properties/${encodeURIComponent(propertyId)}`,
+        {
+          headers: { Accept: "application/json" }
+        }
+      );
+
+      if (response.status === 404) {
+        setLoadState({ status: "not-found" });
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(`Property request failed with ${response.status}.`);
+      }
+
+      setLoadState({
+        property: publicPropertySchema.parse(await response.json()),
+        status: "ready"
+      });
+    } catch {
+      setLoadState({
+        message: "The report API is temporarily unavailable.",
+        status: "error"
+      });
+    }
+  }, [propertyId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (loadState.status === "loading") {
+    return (
+      <main className="report-state" aria-busy="true" aria-live="polite">
+        <p className="eyebrow">Loading property report</p>
+        <h1>Gathering the known property facts…</h1>
+        <p>Evidence sections will remain explicit when data is unavailable.</p>
+      </main>
+    );
+  }
+
+  if (loadState.status === "not-found") {
+    return (
+      <main className="report-state">
+        <p className="eyebrow">Property not found</p>
+        <h1>This report is not available.</h1>
+        <p>
+          The link may be outdated, or this fictional property is not in the
+          public demo catalog.
+        </p>
+        <Link href="/">Search another address</Link>
+      </main>
+    );
+  }
+
+  if (loadState.status === "error") {
+    return (
+      <main className="report-state" role="alert">
+        <p className="eyebrow">Report unavailable</p>
+        <h1>We could not load this report.</h1>
+        <p>{loadState.message} No property conclusions are shown.</p>
+        <button onClick={() => void load()} type="button">
+          <RefreshCw aria-hidden="true" /> Try again
+        </button>
+      </main>
+    );
+  }
+
+  const property = loadState.property;
+  const selectedUnit =
+    property.units.find((unit) => unit.id === selectedUnitId) ?? null;
+  const missingRequestedUnit =
+    selectedUnitId !== undefined && selectedUnit === null;
+
+  function selectUnit(unitId: string | undefined) {
+    setSelectedUnitId(unitId);
+    const url = new URL(window.location.href);
+
+    if (unitId) {
+      url.searchParams.set("unitId", unitId);
+    } else {
+      url.searchParams.delete("unitId");
+    }
+
+    window.history.replaceState({}, "", `${url.pathname}${url.search}`);
+  }
+
+  return (
+    <>
+      <div className="demo-banner" role="status">
+        {property.demoNotice}
+      </div>
+      <header className="site-header">
+        <Link
+          className="wordmark"
+          href="/"
+          aria-label="Berkeley Rental Check home"
+        >
+          <span aria-hidden="true">BRC</span>
+          <strong>Berkeley Rental Check</strong>
+        </Link>
+        <nav aria-label="Report navigation">
+          <a href="#decision-brief">Decision brief</a>
+          <a href="#report-coverage">Coverage</a>
+        </nav>
+      </header>
+
+      <main className="report-shell">
+        <section className="report-masthead" aria-labelledby="report-title">
+          <div>
+            <p className="eyebrow">
+              Fictional property report · building scope
+            </p>
+            <h1 id="report-title">{property.address.display}</h1>
+            <p>
+              {displayValue(property.neighborhood)} · {property.address.city},{" "}
+              {property.address.state} {property.address.postalCode}
+            </p>
+          </div>
+          <div className="confidence-stamp">
+            <EvidenceLabel tone="confidence">Data confidence</EvidenceLabel>
+            <strong>Basic facts only</strong>
+            <span>
+              Property facts reviewed {formatDate(property.sourceReviewedAt)};
+              later evidence sources are not yet checked.
+            </span>
+          </div>
+        </section>
+
+        <section
+          className="unit-switcher"
+          aria-labelledby="unit-selector-title"
+        >
+          <div>
+            <p className="eyebrow" id="unit-selector-title">
+              Choose report scope
+            </p>
+            <p>
+              Building facts stay fixed. Bedroom and bathroom facts appear only
+              for the selected unit.
+            </p>
+          </div>
+          <div className="unit-buttons" aria-label="Choose report unit">
+            <button
+              aria-pressed={selectedUnitId === undefined}
+              onClick={() => selectUnit(undefined)}
+              type="button"
+            >
+              Building
+            </button>
+            {property.units.map((unit) => (
+              <button
+                aria-pressed={selectedUnit?.id === unit.id}
+                key={unit.id}
+                onClick={() => selectUnit(unit.id)}
+                type="button"
+              >
+                {unit.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {missingRequestedUnit ? (
+          <p className="scope-warning" role="alert">
+            The requested unit is not part of this property. Showing
+            building-level facts only; no other unit&apos;s facts were copied.
+          </p>
+        ) : null}
+
+        <section
+          className="decision-grid decision-grid--four"
+          id="decision-brief"
+          aria-label="Decision brief"
+        >
+          <article className="decision-card decision-card--known">
+            <span className="decision-icon">
+              <Check aria-hidden="true" />
+            </span>
+            <div>
+              <p className="eyebrow">What is known</p>
+              <h2>
+                {selectedUnit
+                  ? `${selectedUnit.label} has basic unit facts`
+                  : "The canonical building identity is known"}
+              </h2>
+              <p>
+                {selectedUnit
+                  ? `${bedroomLabel(selectedUnit)} · ${bathroomLabel(selectedUnit)}. These facts are unit-scoped.`
+                  : `${displayValue(property.propertyType)} · ${displayValue(property.unitCount, " known units")}.`}
+              </p>
+            </div>
+          </article>
+          <article className="decision-card decision-card--unclear">
+            <span className="decision-icon">
+              <CircleHelp aria-hidden="true" />
+            </span>
+            <div>
+              <p className="eyebrow">What is unclear</p>
+              <h2>Evidence coverage is not available yet</h2>
+              <p>
+                Some fictional official and rent records are available. Reviews,
+                ownership, and management remain unchecked, and gaps never mean
+                there are no issues.
+              </p>
+            </div>
+          </article>
+          <article className="decision-card decision-card--ask">
+            <span className="decision-icon">
+              <ClipboardCheck aria-hidden="true" />
+            </span>
+            <div>
+              <p className="eyebrow">What to ask next</p>
+              <h2>Confirm the exact unit and responsible manager</h2>
+              <p>
+                Ask which recurring fees are excluded and get repairs or
+                promises in writing before paying a deposit.
+              </p>
+            </div>
+          </article>
+          <article className="decision-card">
+            <span className="decision-icon">
+              <SearchCheck aria-hidden="true" />
+            </span>
+            <div>
+              <p className="eyebrow">Where to verify</p>
+              <h2>Use the official Berkeley lookup</h2>
+              <p>
+                Confirm unit-level rent information directly with the Rent
+                Board. The values below are fictional product fixtures.
+              </p>
+              <a
+                href="https://rentboard.berkeleyca.gov/services/unit-information-lookup"
+                rel="noreferrer"
+                target="_blank"
+              >
+                Open official unit lookup <ExternalLink aria-hidden="true" />
+              </a>
+            </div>
+          </article>
+        </section>
+
+        <div className="report-layout">
+          <div className="report-main">
+            <section className="report-section" aria-labelledby="facts-heading">
+              <div className="section-heading">
+                <p className="eyebrow">
+                  {selectedUnit
+                    ? `${selectedUnit.label} · unit scope`
+                    : "Building scope"}
+                </p>
+                <h2 id="facts-heading">Available basic facts</h2>
+                <p>
+                  Missing values remain unavailable. Selecting a unit never
+                  changes or inherits building facts.
+                </p>
+              </div>
+              <div className="fact-strip">
+                <div>
+                  <span>Property type</span>
+                  <strong>{displayValue(property.propertyType)}</strong>
+                </div>
+                <div>
+                  <span>Year built</span>
+                  <strong>{displayValue(property.yearBuilt)}</strong>
+                </div>
+                <div>
+                  <span>Known unit count</span>
+                  <strong>{displayValue(property.unitCount)}</strong>
+                </div>
+                <div>
+                  <span>Parcel identifier</span>
+                  <strong>{displayValue(property.parcelNumber)}</strong>
+                </div>
+                <div>
+                  <span>Selected unit layout</span>
+                  <strong>{bedroomLabel(selectedUnit)}</strong>
+                </div>
+                <div>
+                  <span>Selected unit bathrooms</span>
+                  <strong>{bathroomLabel(selectedUnit)}</strong>
+                </div>
+              </div>
+              <div className="source-note">
+                <EvidenceLabel tone="scope">
+                  {selectedUnit ? "Unit + building scope" : "Building scope"}
+                </EvidenceLabel>
+                <EvidenceLabel tone="confidence">
+                  Demo seed source
+                </EvidenceLabel>
+                <p>
+                  Last reviewed:{" "}
+                  {formatDate(
+                    selectedUnit?.sourceReviewedAt ?? property.sourceReviewedAt
+                  )}
+                  . This is provenance for fictional basic facts only.
+                </p>
+              </div>
+            </section>
+
+            <section
+              className="report-section"
+              id="official-records"
+              aria-labelledby="official-records-heading"
+            >
+              <div className="section-heading">
+                <p className="eyebrow">Fictional sourced history</p>
+                <h2 id="official-records-heading">Official-record demo</h2>
+                <p>
+                  Status is reproduced exactly from the fictional source.
+                  Unknown is never treated as active, and resolved history
+                  remains visible.
+                </p>
+              </div>
+              <div className="record-groups">
+                {officialGroups.map((group) => {
+                  const records = property.officialRecords.filter(
+                    (record) => record.status === group.key
+                  );
+                  return (
+                    <section
+                      aria-labelledby={`record-group-${group.key}`}
+                      key={group.key}
+                    >
+                      <div className="record-group-heading">
+                        <h3 id={`record-group-${group.key}`}>{group.label}</h3>
+                        <span>
+                          {group.explanation} · {records.length}
+                        </span>
+                      </div>
+                      {records.length === 0 ? (
+                        <p className="record-empty">
+                          No fictional records in this group. This is not a
+                          clean-history finding.
+                        </p>
+                      ) : (
+                        <div className="record-card-list">
+                          {records.map((record) => (
+                            <article
+                              className="official-record-card"
+                              key={record.id}
+                            >
+                              <div className="record-card-header">
+                                <EvidenceLabel tone="status">
+                                  {group.label}
+                                </EvidenceLabel>
+                                <span>
+                                  Severity:{" "}
+                                  {record.severity
+                                    .toLowerCase()
+                                    .replace("_", " ")}
+                                </span>
+                              </div>
+                              <h4>{record.title}</h4>
+                              <p>{record.description}</p>
+                              <dl>
+                                <div>
+                                  <dt>Scope</dt>
+                                  <dd>{recordScope(record, property)}</dd>
+                                </div>
+                                <div>
+                                  <dt>Opened</dt>
+                                  <dd>
+                                    {record.openedAt
+                                      ? formatDate(record.openedAt)
+                                      : "Unknown"}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt>Resolved</dt>
+                                  <dd>
+                                    {record.resolvedAt
+                                      ? formatDate(record.resolvedAt)
+                                      : record.status === "RESOLVED"
+                                        ? "Unknown"
+                                        : "Not reported as resolved"}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt>Retrieved</dt>
+                                  <dd>{formatDate(record.retrievedAt)}</dd>
+                                </div>
+                                <div>
+                                  <dt>Source record ID</dt>
+                                  <dd>{record.externalId}</dd>
+                                </div>
+                                <div>
+                                  <dt>Raw reference</dt>
+                                  <dd>
+                                    {record.rawReference ?? "Not provided"}
+                                  </dd>
+                                </div>
+                              </dl>
+                              <p className="freshness-copy">
+                                {freshnessLabel(
+                                  record.retrievedAt,
+                                  record.source.staleAfterHours
+                                )}
+                                . Source freshness target:{" "}
+                                {record.source.staleAfterHours
+                                  ? `${record.source.staleAfterHours / 24} days`
+                                  : "Not established"}
+                                . Retrieval time is not the event date.
+                              </p>
+                              <a
+                                href={record.source.url}
+                                rel="noreferrer"
+                                target="_blank"
+                              >
+                                {record.source.name}{" "}
+                                <ExternalLink aria-hidden="true" />
+                              </a>
+                            </article>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+              <div className="record-timeline">
+                <h3>Chronological timeline</h3>
+                <ol>
+                  {[...property.officialRecords]
+                    .sort((left, right) =>
+                      (
+                        right.openedAt ??
+                        right.resolvedAt ??
+                        right.retrievedAt
+                      ).localeCompare(
+                        left.openedAt ?? left.resolvedAt ?? left.retrievedAt
+                      )
+                    )
+                    .map((record) => (
+                      <li key={record.id}>
+                        <time>
+                          {formatDate(
+                            record.openedAt ??
+                              record.resolvedAt ??
+                              record.retrievedAt
+                          )}
+                        </time>
+                        <div>
+                          <strong>{record.title}</strong>
+                          <span>
+                            {record.status.toLowerCase()} ·{" "}
+                            {recordScope(record, property)}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                </ol>
+              </div>
+            </section>
+
+            <section
+              className="report-section"
+              id="rent-regulation"
+              aria-labelledby="rent-heading"
+            >
+              <div className="section-heading">
+                <p className="eyebrow">Unit-scoped fictional registry data</p>
+                <h2 id="rent-heading">Rent-regulation information</h2>
+                <p>
+                  Choose a unit to view its own source record. Building scope
+                  never borrows rent data from a unit.
+                </p>
+              </div>
+              {selectedUnit === null ? (
+                <div className="rent-empty">
+                  <strong>
+                    {missingRequestedUnit
+                      ? "Requested unit unavailable"
+                      : "Choose a unit"}
+                  </strong>
+                  <p>
+                    No unit-level rent conclusion is shown at building scope.
+                  </p>
+                </div>
+              ) : selectedUnit.rentRecord === null ? (
+                <div className="rent-empty">
+                  <strong>No fictional rent record for this unit</strong>
+                  <p>
+                    Not checked is not the same as exempt, lawful, or
+                    issue-free.
+                  </p>
+                </div>
+              ) : (
+                <div className="rent-record">
+                  <div className="rent-record-title">
+                    <div>
+                      <EvidenceLabel tone="scope">
+                        {selectedUnit.label}
+                      </EvidenceLabel>
+                      <h3>
+                        {rentCoverageLabel(selectedUnit.rentRecord.coverage)}
+                      </h3>
+                    </div>
+                    <span>Source-reported fictional coverage</span>
+                  </div>
+                  <p>{selectedUnit.rentRecord.coverageDetail}</p>
+                  <dl className="rent-fields">
+                    <div>
+                      <dt>Reported initial rent</dt>
+                      <dd>
+                        {rentFieldLabel(
+                          selectedUnit.rentRecord.initialRent,
+                          "money"
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Reported current rent</dt>
+                      <dd>
+                        {rentFieldLabel(
+                          selectedUnit.rentRecord.currentRent,
+                          "money"
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Apparent rent ceiling</dt>
+                      <dd>
+                        {rentFieldLabel(
+                          selectedUnit.rentRecord.apparentRentCeiling,
+                          "money"
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Tenancy start date</dt>
+                      <dd>
+                        {rentFieldLabel(
+                          selectedUnit.rentRecord.tenancyStartDate,
+                          "date"
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="rent-meaning">
+                    <h4>How to read this</h4>
+                    <ul>
+                      <li>
+                        <strong>Source says:</strong> the fictional coverage and
+                        field states shown above.
+                      </li>
+                      <li>
+                        <strong>May mean:</strong> different rent rules could
+                        apply to this unit.
+                      </li>
+                      <li>
+                        <strong>Does not prove:</strong> legal rent, compliance,
+                        lease validity, or what you personally owe.
+                      </li>
+                      <li>
+                        <strong>Verify:</strong> use the official Rent Board
+                        lookup and contact the Board for your situation.
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="source-note">
+                    <EvidenceLabel tone="confidence">
+                      Fictional source
+                    </EvidenceLabel>
+                    <p>
+                      Retrieved{" "}
+                      {formatDate(selectedUnit.rentRecord.retrievedAt)} · stale
+                      threshold{" "}
+                      {selectedUnit.rentRecord.source.staleAfterHours
+                        ? `${selectedUnit.rentRecord.source.staleAfterHours / 24} days`
+                        : "not established"}
+                      .{" "}
+                      {freshnessLabel(
+                        selectedUnit.rentRecord.retrievedAt,
+                        selectedUnit.rentRecord.source.staleAfterHours
+                      )}
+                      .
+                    </p>
+                    <a
+                      href="https://rentboard.berkeleyca.gov/services/unit-information-lookup"
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      Verify with Berkeley Rent Board{" "}
+                      <ExternalLink aria-hidden="true" />
+                    </a>
+                  </div>
+                  <p className="rent-disclaimer">
+                    Required disclaimer: This fictional report is educational
+                    and does not determine whether a unit is legally covered,
+                    exempt, compliant, or charging a lawful rent. Blank,
+                    unavailable, not applicable, and unknown are distinct source
+                    states—not negative findings.
+                  </p>
+                </div>
+              )}
+            </section>
+
+            <section
+              className="report-section"
+              id="report-coverage"
+              aria-labelledby="coverage-heading"
+            >
+              <div className="section-heading">
+                <p className="eyebrow">Remaining explicit empty states</p>
+                <h2 id="coverage-heading">Other evidence not yet checked</h2>
+                <p>
+                  These sections are report placeholders, not findings and not
+                  proof of a clean history.
+                </p>
+              </div>
+              <div className="empty-domain-grid">
+                {unavailableDomains.map((domain) => (
+                  <article key={domain.title}>
+                    <EvidenceLabel tone="confidence">
+                      Data unavailable
+                    </EvidenceLabel>
+                    <h3>{domain.title}</h3>
+                    <p>{domain.description}</p>
+                    <strong>Not yet checked</strong>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <aside className="source-panel" aria-labelledby="source-title">
+            <SearchCheck aria-hidden="true" />
+            <p className="eyebrow">Source coverage</p>
+            <h2 id="source-title">What this report checked</h2>
+            <ul>
+              <li>
+                <span>Demo property seed</span>
+                <strong>Basic facts available</strong>
+              </li>
+              <li>
+                <span>Berkeley Rent Board</span>
+                <strong>Fictional unit fixtures available</strong>
+              </li>
+              <li>
+                <span>Permits and inspections</span>
+                <strong>Fictional record fixtures available</strong>
+              </li>
+              <li>
+                <span>Verified tenant reports</span>
+                <strong>Not yet available</strong>
+              </li>
+              <li>
+                <span>Ownership and management</span>
+                <strong>Not yet researched</strong>
+              </li>
+            </ul>
+            <p className="source-warning">
+              Low source coverage means insufficient information. It must never
+              be read as “no issues.”
+            </p>
+            <Link href="/">
+              Check another address <ArrowRight aria-hidden="true" />
+            </Link>
+          </aside>
+        </div>
+      </main>
+    </>
+  );
+}

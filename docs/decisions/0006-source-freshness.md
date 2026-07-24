@@ -1,11 +1,12 @@
 # ADR 0006: Source-specific freshness targets
 
-- **Status:** Provisional — every source target must be confirmed or replaced
-  after T09 documents access method, publication cadence, and rate limits.
+- **Status:** Provisional — T09 documented candidate-specific scheduling
+  proposals, but no real source is approved and no publisher guarantees the
+  proposed cadence.
 - **Owner:** Data Steward
 - **Decision date:** 2026-07-23
-- **Review trigger:** T09 completion, a source changes cadence or terms, or
-  ingestion repeatedly misses its target.
+- **Review trigger:** A real source receives written approval, a source changes
+  cadence or terms, or ingestion repeatedly misses its target.
 
 ## Context
 
@@ -38,8 +39,11 @@ Freshness becomes source-level data, not a decorative property timestamp.
 Schedules may require rate-limit-aware queues. The UI must explain stale and
 failed checks without claiming that older data is false.
 
-## Required confirmation
+## T09 outcome and required confirmation
 
-T09 must replace these defaults with source-supported targets. Source terms and
-operational capacity may require slower refreshes; no target authorizes access
-that the source does not permit.
+The source audit in `docs/data-sources.md` now contains candidate-specific
+proposals and the documented limitations behind them. Because no source is
+approved and most publishers do not guarantee a cadence, the table above
+remains a UI/architecture default rather than an ingestion schedule. A future
+source approval must set its own supported target and stale threshold. No
+target authorizes access that the source does not permit.

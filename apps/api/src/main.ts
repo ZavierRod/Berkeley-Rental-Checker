@@ -8,6 +8,7 @@ async function bootstrap() {
   const env = getApiEnv(process.env);
   const app = await NestFactory.create(AppModule);
 
+  app.setGlobalPrefix("api");
   app.enableCors({
     origin: env.WEB_ORIGIN
   });

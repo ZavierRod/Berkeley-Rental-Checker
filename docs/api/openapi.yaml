@@ -1,0 +1,501 @@
+openapi: 3.1.0
+info:
+  title: Berkeley Rental Check fictional property API
+  version: 0.1.0
+  description: >-
+    Public property lookup plus anonymous, deduplicated research requests.
+    Every published property is fictional demo data and does not describe a
+    real rental.
+servers:
+  - url: http://localhost:3001
+paths:
+  /api/properties/search:
+    get:
+      operationId: searchProperties
+      summary: Search fictional demo properties
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 240
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 5
+      responses:
+        "200":
+          description: Ranked fictional demo matches, or an empty list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertySearchResponse"
+        "400":
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+  /api/properties/{propertyId}:
+    get:
+      operationId: getProperty
+      summary: Get a fictional demo property and its units
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Curated fictional property
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicProperty"
+        "400":
+          description: Invalid property UUID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "404":
+          description: Fictional property not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+  /api/properties/{propertyId}/official-records:
+    get:
+      operationId: getOfficialRecords
+      summary: Group fictional official records without inferring status
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Exact status groups and chronological timeline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialRecordsResponse"
+        "404":
+          description: Fictional property not found
+  /api/properties/{propertyId}/units/{unitId}/rent-record:
+    get:
+      operationId: getUnitRentRecord
+      summary: Get the fictional rent-regulation record for one unit
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: unitId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Unit-scoped rent record or explicit null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentRecordResponse"
+        "404":
+          description: Fictional property or matching unit not found
+  /api/research-requests:
+    post:
+      operationId: createResearchRequest
+      summary: Add an anonymous Berkeley address to the research queue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address]
+              properties:
+                address:
+                  type: string
+                  minLength: 8
+                  maxLength: 240
+      responses:
+        "201":
+          description: Request created or consolidated with an existing address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchRequestResponse"
+        "400":
+          description: Invalid or non-Berkeley address
+        "429":
+          description: Anonymous client rate limit reached
+components:
+  schemas:
+    DemoFields:
+      type: object
+      required: [demoData, demoNotice]
+      properties:
+        demoData:
+          const: true
+        demoNotice:
+          const: Fictional demo data for product testing. It does not describe a real rental property.
+    PublicUnit:
+      type: object
+      required:
+        - id
+        - label
+        - bedroomCount
+        - bathroomCount
+        - isFictional
+        - sourceReviewedAt
+        - scope
+        - rentRecord
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        bedroomCount:
+          type: [number, "null"]
+        bathroomCount:
+          type: [number, "null"]
+        isFictional:
+          const: true
+        sourceReviewedAt:
+          type: [string, "null"]
+          format: date-time
+        scope:
+          type: object
+          required: [type, propertyId, unitId]
+          properties:
+            type:
+              const: UNIT
+            propertyId:
+              type: string
+              format: uuid
+            unitId:
+              type: string
+              format: uuid
+        rentRecord:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/PublicRentRecord"
+    PublicProperty:
+      allOf:
+        - $ref: "#/components/schemas/DemoFields"
+        - type: object
+          required:
+            - id
+            - address
+            - aliases
+            - isFictional
+            - neighborhood
+            - officialRecords
+            - parcelNumber
+            - propertyType
+            - scope
+            - sourceReviewedAt
+            - unitCount
+            - units
+            - yearBuilt
+          properties:
+            id:
+              type: string
+              format: uuid
+            address:
+              type: object
+              required: [display, city, state, postalCode]
+              properties:
+                display:
+                  type: string
+                city:
+                  type: string
+                state:
+                  type: string
+                postalCode:
+                  type: string
+            aliases:
+              type: array
+              items:
+                type: object
+                required: [address, source]
+                properties:
+                  address:
+                    type: string
+                  source:
+                    type: string
+            isFictional:
+              const: true
+            neighborhood:
+              type: [string, "null"]
+            officialRecords:
+              type: array
+              items:
+                $ref: "#/components/schemas/PublicOfficialRecord"
+            parcelNumber:
+              type: [string, "null"]
+            propertyType:
+              type: [string, "null"]
+            scope:
+              type: object
+              required: [type, propertyId]
+              properties:
+                type:
+                  const: PROPERTY
+                propertyId:
+                  type: string
+                  format: uuid
+            sourceReviewedAt:
+              type: [string, "null"]
+              format: date-time
+            unitCount:
+              type: [integer, "null"]
+            units:
+              type: array
+              items:
+                $ref: "#/components/schemas/PublicUnit"
+            yearBuilt:
+              type: [integer, "null"]
+    PropertySearchResult:
+      allOf:
+        - $ref: "#/components/schemas/DemoFields"
+        - type: object
+          required:
+            - propertyId
+            - address
+            - matchedAddress
+            - matchedUnit
+            - matchKind
+            - matchExplanation
+            - neighborhood
+            - rank
+          properties:
+            propertyId:
+              type: string
+              format: uuid
+            address:
+              type: string
+            matchedAddress:
+              type: string
+            matchedUnit:
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [id, label]
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    label:
+                      type: string
+            matchKind:
+              enum: [EXACT, ALIAS, CLOSE_MATCH]
+            matchExplanation:
+              type: string
+            neighborhood:
+              type: [string, "null"]
+            rank:
+              type: number
+              minimum: 0
+              maximum: 1
+    PublicOfficialRecord:
+      type: object
+      required:
+        [
+          id,
+          externalId,
+          title,
+          description,
+          status,
+          severity,
+          scope,
+          source,
+          openedAt,
+          resolvedAt,
+          retrievedAt,
+          rawReference,
+          parserVersion,
+          isFictional
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        externalId: { type: string }
+        title: { type: string }
+        description: { type: string }
+        status: { enum: [ACTIVE, RESOLVED, UNKNOWN] }
+        severity: { enum: [INFORMATIONAL, LOW, MEDIUM, HIGH, UNKNOWN] }
+        scope: { type: object }
+        source: { type: object }
+        openedAt: { type: [string, "null"], format: date-time }
+        resolvedAt: { type: [string, "null"], format: date-time }
+        retrievedAt: { type: string, format: date-time }
+        rawReference: { type: [string, "null"] }
+        parserVersion: { type: string }
+        isFictional: { const: true }
+    RentField:
+      type: object
+      required: [state, value]
+      properties:
+        state: { enum: [REPORTED, BLANK, UNAVAILABLE, NOT_APPLICABLE, UNKNOWN] }
+        value: { type: [number, string, "null"] }
+    PublicRentRecord:
+      type: object
+      required:
+        [
+          id,
+          unitId,
+          externalId,
+          coverage,
+          coverageDetail,
+          initialRent,
+          currentRent,
+          apparentRentCeiling,
+          tenancyStartDate,
+          source,
+          retrievedAt,
+          rawReference,
+          parserVersion,
+          isFictional
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        unitId: { type: string, format: uuid }
+        externalId: { type: string }
+        coverage:
+          { enum: [FULLY_COVERED, PARTIALLY_COVERED, EXEMPT_OR_OTHER, UNKNOWN] }
+        coverageDetail: { type: string }
+        initialRent: { $ref: "#/components/schemas/RentField" }
+        currentRent: { $ref: "#/components/schemas/RentField" }
+        apparentRentCeiling: { $ref: "#/components/schemas/RentField" }
+        tenancyStartDate: { $ref: "#/components/schemas/RentField" }
+        source: { type: object }
+        retrievedAt: { type: string, format: date-time }
+        rawReference: { type: [string, "null"] }
+        parserVersion: { type: string }
+        isFictional: { const: true }
+    OfficialRecordsResponse:
+      type: object
+      required: [data, demoData, propertyId]
+      properties:
+        demoData: { const: true }
+        propertyId: { type: string, format: uuid }
+        data:
+          type: object
+          required: [active, resolved, unknown, timeline]
+          properties:
+            active:
+              type: array
+              items: { $ref: "#/components/schemas/PublicOfficialRecord" }
+            resolved:
+              type: array
+              items: { $ref: "#/components/schemas/PublicOfficialRecord" }
+            unknown:
+              type: array
+              items: { $ref: "#/components/schemas/PublicOfficialRecord" }
+            timeline:
+              type: array
+              items: { $ref: "#/components/schemas/PublicOfficialRecord" }
+    RentRecordResponse:
+      type: object
+      required: [data, demoData, propertyId, unitId]
+      properties:
+        demoData: { const: true }
+        propertyId: { type: string, format: uuid }
+        unitId: { type: string, format: uuid }
+        data:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/PublicRentRecord"
+    PropertySearchResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PropertySearchResult"
+        meta:
+          allOf:
+            - $ref: "#/components/schemas/DemoFields"
+            - type: object
+              required: [query, normalizedQuery, resultCount]
+              properties:
+                query:
+                  type: string
+                normalizedQuery:
+                  type: string
+                resultCount:
+                  type: integer
+                  minimum: 0
+    ResearchRequestResponse:
+      type: object
+      required: [data, message]
+      properties:
+        data:
+          type: object
+          required:
+            - id
+            - displayAddress
+            - normalizedAddress
+            - status
+            - requestCount
+            - created
+          properties:
+            id:
+              type: string
+              format: uuid
+            displayAddress:
+              type: string
+            normalizedAddress:
+              type: string
+            status:
+              const: QUEUED
+            requestCount:
+              type: integer
+              minimum: 1
+            created:
+              type: boolean
+        message:
+          type: string
+    ValidationError:
+      allOf:
+        - $ref: "#/components/schemas/DemoFields"
+        - type: object
+          required: [error]
+          properties:
+            error:
+              type: object
+              required: [code, message, issues]
+              properties:
+                code:
+                  const: VALIDATION_ERROR
+                message:
+                  type: string
+                issues:
+                  type: array
+                  items:
+                    type: string
+    NotFoundError:
+      allOf:
+        - $ref: "#/components/schemas/DemoFields"
+        - type: object
+          required: [error]
+          properties:
+            error:
+              type: object
+              required: [code, message]
+              properties:
+                code:
+                  const: PROPERTY_NOT_FOUND
+                message:
+                  type: string

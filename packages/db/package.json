@@ -9,13 +9,17 @@
     "build": "tsc -p tsconfig.json",
     "db:check": "pnpm build && dotenv -e ../../.env.example -- node dist/check.js",
     "db:generate": "dotenv -e ../../.env.example -- prisma generate",
+    "db:migrate:deploy": "dotenv -e ../../.env.example -- prisma migrate deploy",
+    "db:migrate:status": "dotenv -e ../../.env.example -- prisma migrate status",
+    "db:seed": "pnpm build && dotenv -e ../../.env.example -- node dist/seed.js",
     "db:validate": "dotenv -e ../../.env.example -- prisma validate",
     "lint": "eslint src",
-    "test": "vitest run",
+    "test": "dotenv -e ../../.env.example -- vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@prisma/client": "^6.16.1"
+    "@prisma/client": "^6.16.1",
+    "@repo/types": "workspace:*"
   },
   "devDependencies": {
     "dotenv-cli": "^8.0.0",
