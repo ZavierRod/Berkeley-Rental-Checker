@@ -1,10 +1,11 @@
 # Berkeley Rental Check
 
 Berkeley Rental Check is a student-focused rental due-diligence project. The
-repository currently contains the engineering foundation, a fictional product
-prototype, and five seeded fictional properties used by the public
-property-search API. It does not contain real property claims or public data
-ingestion.
+repository contains five conspicuously fictional workflow fixtures and a free,
+invite-only ten-property Berkeley pilot. Real pilot facts are limited to the
+approved address, APN, historical 2023 renter-housing classification,
+affordable-unit count, and provenance manifest; later evidence domains remain
+explicitly unavailable. This is not a public launch.
 
 ## Prerequisites
 
