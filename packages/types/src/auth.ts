@@ -1,6 +1,12 @@
 import { z } from "zod";
 
+import {
+  privateReportShareSchema,
+  privateSavedPropertySchema
+} from "./decision-support.js";
+import { tourChecklistSchema } from "./guidance.js";
 import { privateReviewSchema, privateVerificationSchema } from "./review.js";
+import { privateCorrectionSchema } from "./correction.js";
 
 export const userRoleSchema = z.enum(["USER", "MODERATOR", "ADMINISTRATOR"]);
 export const userStatusSchema = z.enum(["ACTIVE", "DELETED"]);
@@ -76,7 +82,34 @@ export const accountExportSchema = z.object({
     })
   ),
   exportedAt: z.iso.datetime(),
+  privateCorrections: z.array(privateCorrectionSchema),
   privateExperiences: z.array(privateReviewSchema),
+  privateSavedProperties: z.array(privateSavedPropertySchema),
+  privateTourChecklists: z.array(tourChecklistSchema),
+  notices: z.array(
+    z.object({
+      createdAt: z.iso.datetime(),
+      message: z.string(),
+      noticeType: z.string(),
+      readAt: z.iso.datetime().nullable()
+    })
+  ),
+  organizationClaims: z.array(
+    z.object({
+      createdAt: z.iso.datetime(),
+      organizationId: z.uuid(),
+      revokedAt: z.iso.datetime().nullable(),
+      status: z.string()
+    })
+  ),
+  ownerResponses: z.array(
+    z.object({
+      body: z.string(),
+      createdAt: z.iso.datetime(),
+      publicBody: z.string().nullable(),
+      status: z.string()
+    })
+  ),
   profile: z.object({
     displayName: z.string(),
     locale: z.string()
@@ -90,6 +123,7 @@ export const accountExportSchema = z.object({
       revokedAt: z.iso.datetime().nullable()
     })
   ),
+  reportShares: z.array(privateReportShareSchema),
   verificationMetadata: z.array(privateVerificationSchema),
   user: z.object({
     createdAt: z.iso.datetime(),

@@ -2,9 +2,9 @@
 
 **Contract version:** `1.0`
 
-**Implemented source:** Fictional fixture only
+**Implemented paths:** Fictional adapter fixture and approved manifest import
 
-**Real-source access:** Disabled
+**Live real-source access:** Disabled
 
 ## Boundary and flow
 
@@ -49,6 +49,27 @@ false. T09's recommended first source further limits initial storage to an
 approved field allowlist and says not to retain raw responses until that right
 is confirmed.
 
+## Approved ten-property manifest import
+
+`pnpm db:import-pilot-cohort` is a separate, source-specific boundary for the
+Product Owner-approved invite-only cohort. It does not fetch, scrape, or
+connect to a live source. It accepts only the versioned
+`config/pilot-data-manifest.json` contract:
+
+- exactly ten approved properties and the two documented City source slices;
+- only address, APN, historical renter-housing classification,
+  affordable-unit count, and provenance;
+- no unknown keys, duplicate identities, missing lineage, or fictional/real
+  source collisions;
+- no raw payload retention; and
+- stable manifest-hash job keys and source/property record identities.
+
+The import stores address/APN identity in `Property` and attaches one
+`SourceRecord` per approved source to each property. Unapproved property facts
+are explicitly null, and later evidence domains remain empty. A completed
+rerun reuses both ingestion runs and creates no duplicate property, source, or
+record.
+
 ## Failure and dry-run semantics
 
 - `SUCCEEDED`: no adapter or row errors.
@@ -65,7 +86,8 @@ successful counters and structured failure details.
 
 ## Extension gate for a real adapter
 
-A new source must not reuse the fictional endpoint. Before implementation:
+A new live source must not reuse either the fictional endpoint or the approved
+manifest importer. Before implementation:
 
 1. promote an exact access method and field allowlist in
    `docs/data-sources.md` through accountable human review;

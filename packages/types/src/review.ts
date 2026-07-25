@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  publicMaterialChangeSchema,
+  publicOwnerResponseSchema
+} from "./correction.js";
+
 export const reviewScopeSchema = z.enum(["UNIT", "BUILDING", "MANAGEMENT"]);
 export const tenantStatusSchema = z.enum(["CURRENT", "FORMER"]);
 export const reviewStatusSchema = z.enum([
@@ -539,11 +544,14 @@ export const publicVerifiedReviewSchema = z.object({
     startYear: z.number().int()
   }),
   publishedAt: z.iso.datetime(),
+  materialChanges: z.array(publicMaterialChangeSchema).default([]),
+  ownerResponse: publicOwnerResponseSchema.nullable().default(null),
   ratings: z.array(managementRatingInputSchema),
   scope: reviewScopeSchema,
   tenantStatus: tenantStatusSchema,
   unit: z.object({ id: z.uuid(), label: z.string() }).nullable(),
   unitType: z.string().nullable(),
+  underReview: z.boolean().default(false),
   verificationLabel: z.literal("Tenancy verified; claims moderated")
 });
 

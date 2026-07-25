@@ -1,4 +1,9 @@
-import { Controller, Get, Inject } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Inject,
+  ServiceUnavailableException
+} from "@nestjs/common";
 
 import type { ApiHealth, DatabaseHealth } from "@repo/types";
 
@@ -14,6 +19,20 @@ export class HealthController {
   @Get()
   getApiHealth(): ApiHealth {
     return this.healthService.getApiHealth();
+  }
+
+  @Get("live")
+  getLiveness(): ApiHealth {
+    return this.healthService.getApiHealth();
+  }
+
+  @Get("ready")
+  async getReadiness() {
+    const readiness = await this.healthService.getReadiness();
+    if (readiness.status !== "ready") {
+      throw new ServiceUnavailableException(readiness);
+    }
+    return readiness;
   }
 
   @Get("database")

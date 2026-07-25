@@ -17,6 +17,52 @@ function parsePublication(value: unknown): PublicVerifiedReview {
   return publicVerifiedReviewSchema.parse(value);
 }
 
+async function decoratePublication(publication: {
+  publicPayload: unknown;
+  reviewId: string;
+}): Promise<PublicVerifiedReview> {
+  const [pending, changes, response] = await Promise.all([
+    prisma.correctionRequest.count({
+      where: {
+        publicUnderReview: true,
+        reviewId: publication.reviewId,
+        status: { in: ["UNDER_REVIEW", "NEEDS_INFORMATION"] }
+      }
+    }),
+    prisma.publicMaterialChange.findMany({
+      orderBy: { effectiveAt: "desc" },
+      where: { reviewId: publication.reviewId }
+    }),
+    prisma.ownerResponse.findFirst({
+      orderBy: { publishedAt: "desc" },
+      where: {
+        publicBody: { not: null },
+        removedAt: null,
+        reviewId: publication.reviewId,
+        status: "PUBLISHED"
+      }
+    })
+  ]);
+  return publicVerifiedReviewSchema.parse({
+    ...parsePublication(publication.publicPayload),
+    materialChanges: changes.map((change) => ({
+      effectiveAt: change.effectiveAt.toISOString(),
+      id: change.id,
+      summary: change.summary,
+      targetLabel: change.targetLabel
+    })),
+    ownerResponse:
+      response?.publicBody === null || response === null
+        ? null
+        : {
+            body: response.publicBody,
+            label: "Owner or manager response",
+            publishedAt: response.publishedAt!.toISOString()
+          },
+    underReview: pending > 0
+  });
+}
+
 @Injectable()
 export class PublicReviewsService {
   async forProperty(propertyId: string) {
@@ -33,7 +79,31 @@ export class PublicReviewsService {
       }
     });
     return publicReviewListSchema.parse({
-      reviews: rows.map((row) => parsePublication(row.publicPayload))
+      reviews: await Promise.all(rows.map(decoratePublication))
+    });
+  }
+
+  async forPropertyScope(propertyId: string, unitId: string | null) {
+    const rows = await prisma.reviewPublication.findMany({
+      orderBy: { publishedAt: "desc" },
+      where: {
+        removedAt: null,
+        review: {
+          propertyId,
+          status: "PUBLISHED",
+          ...(unitId === null
+            ? { scope: { in: ["BUILDING", "MANAGEMENT"] } }
+            : {
+                OR: [
+                  { scope: { in: ["BUILDING", "MANAGEMENT"] } },
+                  { scope: "UNIT", unitId }
+                ]
+              })
+        }
+      }
+    });
+    return publicReviewListSchema.parse({
+      reviews: await Promise.all(rows.map(decoratePublication))
     });
   }
 
@@ -46,7 +116,7 @@ export class PublicReviewsService {
       }
     });
     return publicReviewListSchema.parse({
-      reviews: rows.map((row) => parsePublication(row.publicPayload))
+      reviews: await Promise.all(rows.map(decoratePublication))
     });
   }
 
@@ -203,9 +273,7 @@ export class PublicReviewsService {
       propertyCoverageCount: new Set(
         eligible.map((row) => row.review.propertyId)
       ).size,
-      underlyingReviews: eligible.map((row) =>
-        parsePublication(row.publicPayload)
-      )
+      underlyingReviews: await Promise.all(eligible.map(decoratePublication))
     });
   }
 }

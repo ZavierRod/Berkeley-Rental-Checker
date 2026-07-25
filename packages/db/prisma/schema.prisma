@@ -292,6 +292,98 @@ enum RetentionExtensionReason {
   LEGAL_HOLD
 }
 
+enum CorrectionRequestType {
+  FIELD_CORRECTION
+  RESOLUTION_EVIDENCE
+  ENTITY_LINK
+  REVIEW_DISPUTE
+  PROFILE_CLAIM
+}
+
+enum CorrectionRequestStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  NEEDS_INFORMATION
+  ACCEPTED
+  PARTIALLY_ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum CorrectionTargetType {
+  PROPERTY
+  OFFICIAL_RECORD
+  RENT_RECORD
+  PROPERTY_RELATIONSHIP
+  ORGANIZATION
+  REVIEW
+}
+
+enum CorrectionResolutionOutcome {
+  ACCEPTED
+  PARTIALLY_ACCEPTED
+  REJECTED
+  REQUEST_MORE_INFORMATION
+}
+
+enum CorrectionEvidenceAccessAction {
+  UPLOADED
+  METADATA_VIEWED
+  CONTENT_ACCESSED
+  SCAN_UPDATED
+  DELETED
+}
+
+enum OrganizationClaimStatus {
+  VERIFIED
+  REVOKED
+}
+
+enum OwnerResponseStatus {
+  PENDING_MODERATION
+  CHANGES_REQUESTED
+  PUBLISHED
+  REJECTED
+  REMOVED
+}
+
+enum OwnerResponseModerationAction {
+  APPROVE
+  APPROVE_WITH_REDACTIONS
+  REQUEST_CHANGES
+  REJECT
+  REMOVE
+}
+
+enum TenantResourceCategory {
+  EMERGENCY
+  OFFICIAL
+  CAMPUS
+  FAIR_HOUSING
+  TENANT_ORGANIZATION
+  MEDIATION
+  UTILITY_SUPPORT
+}
+
+enum SavedPropertyState {
+  SAVED
+  SHORTLISTED
+  ARCHIVED
+}
+
+enum EvidenceSummaryLabel {
+  MULTIPLE_CURRENT_SIGNALS
+  CURRENT_SIGNAL
+  HISTORICAL_SIGNALS_ONLY
+  NO_SIGNALS_IN_AVAILABLE_EVIDENCE
+}
+
+enum DataConfidenceLabel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
 model Property {
   id                String  @id @default(uuid()) @db.Uuid
   displayAddress    String  @map("display_address") @db.VarChar(240)
@@ -300,7 +392,7 @@ model Property {
   streetName        String  @map("street_name") @db.VarChar(160)
   city              String  @db.VarChar(100)
   state             String  @db.Char(2)
-  postalCode        String  @map("postal_code") @db.VarChar(10)
+  postalCode        String? @map("postal_code") @db.VarChar(10)
   parcelNumber      String? @map("parcel_number") @db.VarChar(40)
 
   latitude  Decimal?                               @db.Decimal(9, 6)
@@ -325,6 +417,13 @@ model Property {
   sourceCoverage        SourceCoverage[]
   units                 Unit[]
   reviews               Review[]
+  correctionRequests    CorrectionRequest[]
+  materialChanges       PublicMaterialChange[]
+  tourChecklists        TourChecklist[]
+  savedProperties       SavedProperty[]
+  evidenceSummaries     EvidenceSummarySnapshot[]
+  reportShareLinks      PublicReportShare[]
+  sourceRecords         SourceRecord[]
 
   @@index([parcelNumber], map: "properties_parcel_number_idx")
   @@map("properties")
@@ -365,13 +464,17 @@ model Unit {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  property        Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  officialRecords OfficialRecord[]
-  rentRecords     RentRecord[]
-  reportSnapshots ReportSnapshot[]
-  sourceCoverage  SourceCoverage[]
-  changeEvents    EvidenceChangeEvent[]
-  reviews         Review[]
+  property          Property                  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  officialRecords   OfficialRecord[]
+  rentRecords       RentRecord[]
+  reportSnapshots   ReportSnapshot[]
+  sourceCoverage    SourceCoverage[]
+  changeEvents      EvidenceChangeEvent[]
+  reviews           Review[]
+  tourChecklists    TourChecklist[]
+  savedProperties   SavedProperty[]
+  evidenceSummaries EvidenceSummarySnapshot[]
+  reportShareLinks  PublicReportShare[]
 
   @@unique([propertyId, normalizedUnitLabel], map: "units_property_id_normalized_unit_label_key")
   @@index([propertyId], map: "units_property_id_idx")
@@ -473,6 +576,7 @@ model IngestionRun {
 
 model SourceRecord {
   id                String    @id @default(uuid()) @db.Uuid
+  propertyId        String?   @map("property_id") @db.Uuid
   dataSourceId      String    @map("data_source_id") @db.Uuid
   ingestionRunId    String    @map("ingestion_run_id") @db.Uuid
   externalId        String    @map("external_id") @db.VarChar(200)
@@ -487,10 +591,12 @@ model SourceRecord {
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  property     Property?    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   dataSource   DataSource   @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
   ingestionRun IngestionRun @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
 
   @@unique([dataSourceId, externalId], map: "source_records_source_external_id_key")
+  @@index([propertyId, dataSourceId], map: "source_records_property_source_idx")
   @@index([ingestionRunId], map: "source_records_ingestion_run_id_idx")
   @@index([dataSourceId, retrievedAt], map: "source_records_source_retrieved_at_idx")
   @@map("source_records")
@@ -519,10 +625,11 @@ model OfficialRecord {
   createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  property     Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  unit         Unit?        @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  dataSource   DataSource   @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
-  ingestionRun IngestionRun @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
+  property           Property            @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit               Unit?               @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  dataSource         DataSource          @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  ingestionRun       IngestionRun        @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
+  correctionRequests CorrectionRequest[]
 
   @@unique([dataSourceId, externalId], map: "official_records_source_external_id_key")
   @@index([propertyId, status, openedAt], map: "official_records_property_status_opened_idx")
@@ -556,9 +663,10 @@ model RentRecord {
   createdAt                DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  dataSource   DataSource   @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
-  ingestionRun IngestionRun @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
+  unit               Unit                @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  dataSource         DataSource          @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  ingestionRun       IngestionRun        @relation(fields: [ingestionRunId], references: [id], onDelete: Restrict)
+  correctionRequests CorrectionRequest[]
 
   @@unique([dataSourceId, externalId], map: "rent_records_source_external_id_key")
   @@index([unitId, retrievedAt], map: "rent_records_unit_retrieved_idx")
@@ -655,6 +763,10 @@ model Organization {
   parentRelationships   OrganizationRelationship[] @relation("ParentOrganization")
   childRelationships    OrganizationRelationship[] @relation("ChildOrganization")
   reviews               Review[]
+  correctionRequests    CorrectionRequest[]
+  materialChanges       PublicMaterialChange[]
+  claims                OrganizationClaim[]
+  ownerResponses        OwnerResponse[]
 
   @@index([displayName], map: "organizations_display_name_idx")
   @@index([normalizedName], map: "organizations_normalized_name_idx")
@@ -715,11 +827,12 @@ model PropertyRelationship {
   createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  property     Property                 @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  organization Organization?            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  person       Person?                  @relation(fields: [personId], references: [id], onDelete: Restrict)
-  dataSource   DataSource               @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
-  auditEvents  RelationshipAuditEvent[]
+  property           Property                 @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  organization       Organization?            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  person             Person?                  @relation(fields: [personId], references: [id], onDelete: Restrict)
+  dataSource         DataSource               @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  auditEvents        RelationshipAuditEvent[]
+  correctionRequests CorrectionRequest[]
 
   @@index([propertyId, reviewState, validTo], map: "property_relationships_property_state_valid_idx")
   @@index([organizationId], map: "property_relationships_organization_idx")
@@ -791,9 +904,20 @@ model User {
   sessions                 UserSession[]
   accountAuditEvents       AccountAuditEvent[]
   reviews                  Review[]
-  verificationReviews      TenancyVerification[]     @relation("VerificationReviewer")
+  verificationReviews      TenancyVerification[]           @relation("VerificationReviewer")
   verificationAccessEvents VerificationAccessEvent[]
-  moderationActions        ReviewModerationAction[]  @relation("ModerationActor")
+  moderationActions        ReviewModerationAction[]        @relation("ModerationActor")
+  correctionRequests       CorrectionRequest[]             @relation("CorrectionSubmitter")
+  correctionResolutions    CorrectionResolution[]          @relation("CorrectionResolver")
+  correctionEvidenceEvents CorrectionEvidenceAccessEvent[]
+  organizationClaims       OrganizationClaim[]
+  ownerResponses           OwnerResponse[]                 @relation("OwnerResponseAuthor")
+  ownerResponseModeration  OwnerResponseModerationEvent[]  @relation("OwnerResponseModerator")
+  auditLogs                AuditLog[]
+  tourChecklists           TourChecklist[]
+  notices                  UserNotice[]
+  savedProperties          SavedProperty[]
+  reportShareLinks         PublicReportShare[]
 
   @@index([role, status], map: "users_role_status_idx")
   @@map("users")
@@ -882,16 +1006,19 @@ model Review {
   createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt               DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  property          Property                 @relation(fields: [propertyId], references: [id], onDelete: Restrict)
-  unit              Unit?                    @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  organization      Organization?            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  user              User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  details           ReviewDetail[]
-  ratings           ManagementRating[]
-  verifications     TenancyVerification[]
-  moderationActions ReviewModerationAction[]
-  publication       ReviewPublication?
-  reports           PublicReviewReport[]
+  property           Property                 @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  unit               Unit?                    @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  organization       Organization?            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user               User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  details            ReviewDetail[]
+  ratings            ManagementRating[]
+  verifications      TenancyVerification[]
+  moderationActions  ReviewModerationAction[]
+  publication        ReviewPublication?
+  reports            PublicReviewReport[]
+  correctionRequests CorrectionRequest[]
+  materialChanges    PublicMaterialChange[]
+  ownerResponses     OwnerResponse[]
 
   @@index([userId, status, updatedAt], map: "reviews_user_status_updated_idx")
   @@index([propertyId, status], map: "reviews_property_status_idx")
@@ -1050,4 +1177,344 @@ model VerificationAccessEvent {
   @@index([verificationId, createdAt], map: "verification_access_verification_created_idx")
   @@index([actorUserId, createdAt], map: "verification_access_actor_created_idx")
   @@map("verification_access_events")
+}
+
+model CorrectionRequest {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  submitterUserId        String                  @map("submitter_user_id") @db.Uuid
+  requestType            CorrectionRequestType   @map("request_type")
+  status                 CorrectionRequestStatus @default(SUBMITTED)
+  targetType             CorrectionTargetType    @map("target_type")
+  propertyId             String?                 @map("property_id") @db.Uuid
+  officialRecordId       String?                 @map("official_record_id") @db.Uuid
+  rentRecordId           String?                 @map("rent_record_id") @db.Uuid
+  propertyRelationshipId String?                 @map("property_relationship_id") @db.Uuid
+  organizationId         String?                 @map("organization_id") @db.Uuid
+  reviewId               String?                 @map("review_id") @db.Uuid
+  disputedField          String?                 @map("disputed_field") @db.VarChar(120)
+  explanation            String                  @db.VarChar(3000)
+  proposedValue          Json?                   @map("proposed_value")
+  publicUnderReview      Boolean                 @default(false) @map("public_under_review")
+  submittedAt            DateTime                @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  resolvedAt             DateTime?               @map("resolved_at") @db.Timestamptz(3)
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  submitter            User                  @relation("CorrectionSubmitter", fields: [submitterUserId], references: [id], onDelete: Restrict)
+  property             Property?             @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  officialRecord       OfficialRecord?       @relation(fields: [officialRecordId], references: [id], onDelete: Restrict)
+  rentRecord           RentRecord?           @relation(fields: [rentRecordId], references: [id], onDelete: Restrict)
+  propertyRelationship PropertyRelationship? @relation(fields: [propertyRelationshipId], references: [id], onDelete: Restrict)
+  organization         Organization?         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  review               Review?               @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  evidence             CorrectionEvidence[]
+  resolution           CorrectionResolution?
+  materialChange       PublicMaterialChange?
+  organizationClaim    OrganizationClaim?
+
+  @@index([status, submittedAt], map: "correction_requests_status_submitted_idx")
+  @@index([propertyId, status], map: "correction_requests_property_status_idx")
+  @@index([organizationId, status], map: "correction_requests_org_status_idx")
+  @@index([reviewId, status], map: "correction_requests_review_status_idx")
+  @@index([submitterUserId, createdAt], map: "correction_requests_submitter_created_idx")
+  @@map("correction_requests")
+}
+
+model CorrectionEvidence {
+  id            String    @id @default(uuid()) @db.Uuid
+  correctionId  String    @map("correction_id") @db.Uuid
+  storageKey    String?   @unique(map: "correction_evidence_storage_key_key") @map("storage_key") @db.VarChar(240)
+  contentType   String?   @map("content_type") @db.VarChar(100)
+  byteSize      Int?      @map("byte_size")
+  contentSha256 String?   @map("content_sha256") @db.Char(64)
+  malwareScanStatus MalwareScanStatus @default(PENDING) @map("malware_scan_status")
+  uploadedAt    DateTime? @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  deleteAfter   DateTime  @map("delete_after") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  correction   CorrectionRequest               @relation(fields: [correctionId], references: [id], onDelete: Cascade)
+  accessEvents CorrectionEvidenceAccessEvent[]
+
+  @@index([correctionId, uploadedAt], map: "correction_evidence_correction_uploaded_idx")
+  @@index([deleteAfter, deletedAt], map: "correction_evidence_retention_idx")
+  @@map("correction_evidence")
+}
+
+model CorrectionEvidenceAccessEvent {
+  id          String                         @id @default(uuid()) @db.Uuid
+  evidenceId  String                         @map("evidence_id") @db.Uuid
+  actorUserId String                         @map("actor_user_id") @db.Uuid
+  action      CorrectionEvidenceAccessAction
+  reason      String                         @db.VarChar(240)
+  createdAt   DateTime                       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  evidence CorrectionEvidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+  actor    User               @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([evidenceId, createdAt], map: "correction_evidence_access_evidence_created_idx")
+  @@index([actorUserId, createdAt], map: "correction_evidence_access_actor_created_idx")
+  @@map("correction_evidence_access_events")
+}
+
+model CorrectionResolution {
+  id                    String                      @id @default(uuid()) @db.Uuid
+  correctionId          String                      @unique(map: "correction_resolutions_correction_key") @map("correction_id") @db.Uuid
+  resolverUserId        String                      @map("resolver_user_id") @db.Uuid
+  outcome               CorrectionResolutionOutcome
+  publicDecisionSummary String                      @map("public_decision_summary") @db.VarChar(1000)
+  privateNotes          String                      @map("private_notes") @db.VarChar(2000)
+  appliedValue          Json?                       @map("applied_value")
+  createdAt             DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  correction CorrectionRequest @relation(fields: [correctionId], references: [id], onDelete: Restrict)
+  resolver   User              @relation("CorrectionResolver", fields: [resolverUserId], references: [id], onDelete: Restrict)
+
+  @@index([resolverUserId, createdAt], map: "correction_resolutions_resolver_created_idx")
+  @@map("correction_resolutions")
+}
+
+model PublicMaterialChange {
+  id             String   @id @default(uuid()) @db.Uuid
+  correctionId   String   @unique(map: "public_material_changes_correction_key") @map("correction_id") @db.Uuid
+  propertyId     String?  @map("property_id") @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  reviewId       String?  @map("review_id") @db.Uuid
+  targetLabel    String   @map("target_label") @db.VarChar(160)
+  summary        String   @db.VarChar(1000)
+  effectiveAt    DateTime @default(now()) @map("effective_at") @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  correction   CorrectionRequest @relation(fields: [correctionId], references: [id], onDelete: Restrict)
+  property     Property?         @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  organization Organization?     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  review       Review?           @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+
+  @@index([propertyId, effectiveAt], map: "public_material_changes_property_effective_idx")
+  @@index([organizationId, effectiveAt], map: "public_material_changes_org_effective_idx")
+  @@index([reviewId, effectiveAt], map: "public_material_changes_review_effective_idx")
+  @@map("public_material_changes")
+}
+
+model OrganizationClaim {
+  id             String                  @id @default(uuid()) @db.Uuid
+  correctionId   String                  @unique(map: "organization_claims_correction_key") @map("correction_id") @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  userId         String                  @map("user_id") @db.Uuid
+  status         OrganizationClaimStatus @default(VERIFIED)
+  verifiedAt     DateTime                @default(now()) @map("verified_at") @db.Timestamptz(3)
+  revokedAt      DateTime?               @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  correction   CorrectionRequest @relation(fields: [correctionId], references: [id], onDelete: Restrict)
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  responses    OwnerResponse[]
+
+  @@unique([organizationId, userId], map: "organization_claims_org_user_key")
+  @@index([userId, status], map: "organization_claims_user_status_idx")
+  @@map("organization_claims")
+}
+
+model OwnerResponse {
+  id             String              @id @default(uuid()) @db.Uuid
+  reviewId       String              @map("review_id") @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  authorUserId   String              @map("author_user_id") @db.Uuid
+  claimId        String              @map("claim_id") @db.Uuid
+  status         OwnerResponseStatus @default(PENDING_MODERATION)
+  body           String              @db.VarChar(2000)
+  publicBody     String?             @map("public_body") @db.VarChar(2000)
+  submittedAt    DateTime            @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  publishedAt    DateTime?           @map("published_at") @db.Timestamptz(3)
+  removedAt      DateTime?           @map("removed_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  review           Review                         @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  organization     Organization                   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  author           User                           @relation("OwnerResponseAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+  claim            OrganizationClaim              @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  moderationEvents OwnerResponseModerationEvent[]
+
+  @@unique([reviewId, organizationId], map: "owner_responses_review_org_key")
+  @@index([status, submittedAt], map: "owner_responses_status_submitted_idx")
+  @@map("owner_responses")
+}
+
+model OwnerResponseModerationEvent {
+  id             String                        @id @default(uuid()) @db.Uuid
+  responseId     String                        @map("response_id") @db.Uuid
+  actorUserId    String                        @map("actor_user_id") @db.Uuid
+  action         OwnerResponseModerationAction
+  previousStatus OwnerResponseStatus           @map("previous_status")
+  newStatus      OwnerResponseStatus           @map("new_status")
+  note           String                        @db.VarChar(1000)
+  redactions     Json?
+  createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  response OwnerResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  actor    User          @relation("OwnerResponseModerator", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([responseId, createdAt], map: "owner_response_moderation_response_created_idx")
+  @@map("owner_response_moderation_events")
+}
+
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorUserId   String?  @map("actor_user_id") @db.Uuid
+  entityType    String   @map("entity_type") @db.VarChar(80)
+  entityId      String   @map("entity_id") @db.Uuid
+  action        String   @db.VarChar(100)
+  beforePayload Json?    @map("before_payload")
+  afterPayload  Json?    @map("after_payload")
+  publicSummary String?  @map("public_summary") @db.VarChar(1000)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt], map: "audit_logs_entity_created_idx")
+  @@index([actorUserId, createdAt], map: "audit_logs_actor_created_idx")
+  @@map("audit_logs")
+}
+
+model TenantResource {
+  id               String                 @id @default(uuid()) @db.Uuid
+  slug             String                 @unique(map: "tenant_resources_slug_key") @db.VarChar(100)
+  name             String                 @db.VarChar(180)
+  category         TenantResourceCategory
+  description      String                 @db.VarChar(500)
+  url              String                 @db.VarChar(1000)
+  phone            String?                @db.VarChar(80)
+  availabilityNote String?                @map("availability_note") @db.VarChar(240)
+  isEmergency      Boolean                @default(false) @map("is_emergency")
+  isOfficial       Boolean                @default(false) @map("is_official")
+  active           Boolean                @default(true)
+  sortOrder        Int                    @default(0) @map("sort_order")
+  reviewedAt       DateTime               @map("reviewed_at") @db.Timestamptz(3)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([active, sortOrder], map: "tenant_resources_active_sort_idx")
+  @@map("tenant_resources")
+}
+
+model TourChecklist {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  unitId     String?  @map("unit_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property            @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit     Unit?               @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  items    TourChecklistItem[]
+
+  @@index([userId, propertyId], map: "tour_checklists_user_property_idx")
+  @@map("tour_checklists")
+}
+
+model TourChecklistItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  checklistId String   @map("checklist_id") @db.Uuid
+  itemKey     String   @map("item_key") @db.VarChar(80)
+  label       String   @db.VarChar(240)
+  completed   Boolean  @default(false)
+  privateNote String?  @map("private_note") @db.VarChar(2000)
+  sortOrder   Int      @map("sort_order")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  checklist TourChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+
+  @@unique([checklistId, itemKey], map: "tour_checklist_items_checklist_key")
+  @@index([checklistId, sortOrder], map: "tour_checklist_items_checklist_sort_idx")
+  @@map("tour_checklist_items")
+}
+
+model UserNotice {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  correctionId String    @map("correction_id") @db.Uuid
+  noticeType   String    @map("notice_type") @db.VarChar(80)
+  message      String    @db.VarChar(1000)
+  readAt       DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, correctionId, noticeType], map: "user_notices_user_correction_type_key")
+  @@index([userId, readAt, createdAt], map: "user_notices_user_read_created_idx")
+  @@map("user_notices")
+}
+
+model SavedProperty {
+  id                  String             @id @default(uuid()) @db.Uuid
+  userId              String             @map("user_id") @db.Uuid
+  propertyId          String             @map("property_id") @db.Uuid
+  unitId              String?            @map("unit_id") @db.Uuid
+  state               SavedPropertyState @default(SAVED)
+  askingRentCents     Int?               @map("asking_rent_cents")
+  applicationDeadline DateTime?          @map("application_deadline") @db.Timestamptz(3)
+  listingUrl          String?            @map("listing_url") @db.VarChar(1000)
+  tourAt              DateTime?          @map("tour_at") @db.Timestamptz(3)
+  privateNotes        String?            @map("private_notes") @db.VarChar(4000)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit     Unit?    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([userId, state, updatedAt], map: "saved_properties_user_state_updated_idx")
+  @@index([propertyId], map: "saved_properties_property_idx")
+  @@map("saved_properties")
+}
+
+model EvidenceSummarySnapshot {
+  id                  String               @id @default(uuid()) @db.Uuid
+  propertyId          String               @map("property_id") @db.Uuid
+  unitId              String?              @map("unit_id") @db.Uuid
+  ruleVersion         String               @map("rule_version") @db.VarChar(40)
+  asOf                DateTime             @map("as_of") @db.Timestamptz(3)
+  evidenceLabel       EvidenceSummaryLabel @map("evidence_label")
+  dataConfidenceLabel DataConfidenceLabel  @map("data_confidence_label")
+  components          Json
+  methodology         Json
+  inputFingerprint    String               @map("input_fingerprint") @db.Char(64)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  property   Property            @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit       Unit?               @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  shareLinks PublicReportShare[]
+
+  @@index([propertyId, unitId, createdAt], map: "evidence_summaries_scope_created_idx")
+  @@index([ruleVersion, inputFingerprint], map: "evidence_summaries_rule_fingerprint_idx")
+  @@map("evidence_summary_snapshots")
+}
+
+model PublicReportShare {
+  id                        String    @id @default(uuid()) @db.Uuid
+  userId                    String    @map("user_id") @db.Uuid
+  propertyId                String    @map("property_id") @db.Uuid
+  unitId                    String?   @map("unit_id") @db.Uuid
+  evidenceSummarySnapshotId String    @map("evidence_summary_snapshot_id") @db.Uuid
+  tokenHash                 String    @unique(map: "public_report_shares_token_hash_key") @map("token_hash") @db.Char(64)
+  snapshot                  Json
+  snapshotFingerprint       String    @map("snapshot_fingerprint") @db.Char(64)
+  asOf                      DateTime  @map("as_of") @db.Timestamptz(3)
+  expiresAt                 DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt                 DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user                    User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property                Property                @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit                    Unit?                   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  evidenceSummarySnapshot EvidenceSummarySnapshot @relation(fields: [evidenceSummarySnapshotId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt], map: "public_report_shares_user_created_idx")
+  @@index([propertyId, createdAt], map: "public_report_shares_property_created_idx")
+  @@index([expiresAt, revokedAt], map: "public_report_shares_expiry_revoked_idx")
+  @@map("public_report_shares")
 }

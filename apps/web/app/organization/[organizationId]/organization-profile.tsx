@@ -10,6 +10,7 @@ import {
 } from "@repo/types";
 import { EvidenceLabel } from "@repo/ui";
 import { ManagementRatings } from "./management-ratings";
+import { CorrectionContext } from "../../correction-context";
 
 const apiOrigin =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
@@ -209,6 +210,9 @@ export function OrganizationProfile({
         title="Reviewed property associations"
       />
       <ManagementRatings organizationId={organizationId} />
+      <CorrectionContext
+        endpoint={`/api/organizations/${organizationId}/correction-context`}
+      />
       <AssociationSection
         associations={profile.possibleAssociations}
         possible

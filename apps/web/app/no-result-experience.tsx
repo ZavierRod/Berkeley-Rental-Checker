@@ -130,9 +130,9 @@ export function NoResultExperience({ address }: { address: string }) {
           Confirm the address before requesting research
         </h2>
         <p>
-          We did not find a fictional demo report for <strong>{address}</strong>
-          . Check the spelling and any close matches first. Missing data is not
-          a clean-history finding.
+          We did not find an approved pilot report for{" "}
+          <strong>{address}</strong>. Check the spelling and any close matches
+          first. Missing data is not a clean-history finding.
         </p>
       </div>
 

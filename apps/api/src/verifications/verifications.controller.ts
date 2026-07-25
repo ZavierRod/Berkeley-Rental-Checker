@@ -23,6 +23,7 @@ import {
   RequireRoles,
   SessionAuthGuard
 } from "../auth/auth.guard.js";
+import { CorrectionsService } from "../corrections/corrections.service.js";
 import { VerificationsService } from "./verifications.service.js";
 
 const idSchema = z.string().uuid();
@@ -43,6 +44,8 @@ function parseId(value: string) {
 @UseGuards(SessionAuthGuard)
 export class VerificationsController {
   constructor(
+    @Inject(CorrectionsService)
+    private readonly corrections: CorrectionsService,
     @Inject(VerificationsService)
     private readonly verifications: VerificationsService
   ) {}
@@ -128,7 +131,16 @@ export class VerificationsController {
 
   @Post("internal/verifications/retention/run")
   @RequireRoles("ADMINISTRATOR")
-  runRetention() {
-    return this.verifications.runRetention();
+  async runRetention() {
+    const [verifications, correctionEvidence] = await Promise.all([
+      this.verifications.runRetention(),
+      this.corrections.runEvidenceRetention()
+    ]);
+    return {
+      correctionEvidence,
+      deleted: verifications.deleted + correctionEvidence.deleted,
+      evaluatedAt: verifications.evaluatedAt,
+      verifications
+    };
   }
 }

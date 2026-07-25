@@ -1,10 +1,16 @@
-# Fictional property and research-request API
+# Pilot property and research-request API
 
-The property endpoints serve only the five fictional demo properties created
-by `pnpm db:seed`. Every successful response includes `demoData: true` and the
-same explicit fictional-data notice. Real property research is not part of
-these endpoints. Coverage, change, and relationship examples are fictional and
-snapshot-bound.
+The property endpoints serve the five fictional demo properties created by
+`pnpm db:seed` and the ten approved real invite-only pilot properties created
+by `pnpm db:import-pilot-cohort`. Each response carries `demoData` and a notice
+that distinguishes fictional fixtures from the limited real cohort.
+
+Real pilot reports expose only canonical address, normalized APN, historical
+2023 renter-housing classification, affordable-unit count, and provenance.
+ZIP code, property type, year built, unit count, ownership, management, rent,
+official records, and reviews are unavailable unless a later source and field
+set is separately approved. Empty evidence domains are not clean-history or
+safety findings.
 
 The machine-readable OpenAPI 3.1 contract is
 [`docs/api/openapi.yaml`](api/openapi.yaml).
@@ -19,10 +25,12 @@ Organization profile and local-authentication behavior is documented in
 Returns a curated public property object. It includes:
 
 - public address and basic property facts;
+- the approved historical renter-housing block and two-source provenance for
+  real pilot properties;
 - active fictional address aliases;
 - property scope (`PROPERTY`);
 - units with explicit `UNIT` scopes;
-- fictional/demo labels and source-review timestamps.
+- pilot/demo labels and source-review timestamps;
 - a stable `asOf` timestamp, per-source coverage/freshness, durable change
   events, and a reviewed fictional relationship graph.
 
@@ -60,7 +68,7 @@ reject actions. The minimal local interface is `/admin/relationships`.
 `q` is required, trimmed, 2–240 characters. `limit` defaults to 5 and must be
 1–10.
 
-Search:
+Search covers both approved real pilot identities and fictional demos. It:
 
 - canonicalizes case, punctuation, common street suffixes, and `California`;
 - recognizes a trailing `Apartment`, `Apt`, `Unit`, or `#` label;
@@ -94,19 +102,23 @@ an initial abuse control, not a substitute for T25 production hardening across
 multiple API instances. The durable queue exposes only address, status,
 aggregate count, and timestamps for future administrative tooling.
 
-## Seed contract
+## Seed and approved-cohort contract
 
 Run:
 
 ```bash
 pnpm db:migrate:deploy
 pnpm db:seed
+pnpm db:import-pilot-cohort
 ```
 
-The command uses stable UUIDs and upserts all five properties, their five
-active aliases, and eight known units. Re-running it converges on the same
-records instead of duplicating them.
+The fictional seed uses stable UUIDs and upserts all five properties, their
+five active aliases, and eight known units. The approved-cohort importer
+strictly parses `config/pilot-data-manifest.json`, upserts exactly ten real
+properties and twenty source records, retains no raw payload, and converges on
+the same two completed ingestion runs and records when rerun.
 
 All names and addresses use conspicuous words such as Demo, Example,
 Fictional, Prototype, and Sample. They are product fixtures, not statements
-about real rentals.
+about real rentals. The ten real addresses are never produced by the fictional
+seed.

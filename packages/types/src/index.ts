@@ -12,6 +12,43 @@ export interface DatabaseHealth {
 }
 
 export {
+  correctionCreateInputSchema,
+  correctionEvidenceUploadSchema,
+  correctionRequestStatusSchema,
+  correctionRequestTypeSchema,
+  correctionResolveInputSchema,
+  correctionReviewInputSchema,
+  correctionSupplementInputSchema,
+  correctionTargetTypeSchema,
+  ownerResponseCreateInputSchema,
+  ownerResponseModerationInputSchema,
+  ownerResponseStatusSchema,
+  privateCorrectionSchema,
+  publicCorrectionContextSchema,
+  publicMaterialChangeSchema,
+  publicOwnerResponseSchema,
+  type CorrectionCreateInput,
+  type CorrectionResolveInput,
+  type PrivateCorrection,
+  type PublicCorrectionContext
+} from "./correction.js";
+
+export {
+  beforeYouSignQuestionSchema,
+  beforeYouSignQuestionsResponseSchema,
+  questionTriggerSchema,
+  tenantResourceCategorySchema,
+  tenantResourceInputSchema,
+  tenantResourceListSchema,
+  tenantResourceSchema,
+  tourChecklistItemUpdateSchema,
+  tourChecklistSchema,
+  type BeforeYouSignQuestion,
+  type TenantResourceInput,
+  type TourChecklist
+} from "./guidance.js";
+
+export {
   accountExportSchema,
   authenticatedUserSchema,
   localLoginInputSchema,
@@ -49,6 +86,33 @@ export {
   type PublicEvidenceChange,
   type PublicSourceCoverage
 } from "./coverage.js";
+
+export {
+  calculateEvidenceOutputs,
+  compareSavedPropertiesInputSchema,
+  dataConfidenceLabelSchema,
+  evidenceCalculationInputSchema,
+  evidenceSummaryHistorySchema,
+  evidenceSummaryLabelSchema,
+  evidenceSummaryMethodology,
+  evidenceSummaryMethodologySchema,
+  evidenceSummaryRuleVersion,
+  evidenceSummarySnapshotSchema,
+  privateReportShareSchema,
+  privateSavedPropertySchema,
+  publicReportSnapshotSchema,
+  publicSharedReportSchema,
+  reportShareCreatedSchema,
+  reportShareCreateSchema,
+  savedPropertyComparisonSchema,
+  savedPropertyCreateSchema,
+  savedPropertyStateSchema,
+  savedPropertyUpdateSchema,
+  type EvidenceCalculationInput,
+  type EvidenceSummarySnapshot,
+  type PrivateSavedProperty,
+  type PublicReportSnapshot
+} from "./decision-support.js";
 
 export {
   organizationRelationshipCreateSchema,
@@ -103,6 +167,7 @@ export {
   addressAliasCreateInputSchema,
   addressAliasStatusSchema,
   demoDataNotice,
+  pilotDataNotice,
   normalizeAddressIdentity,
   normalizeAddressSearch,
   normalizeParcelIdentifier,
@@ -134,6 +199,17 @@ export {
   type ScopedEntityReference,
   type UnitCreateInput
 } from "./property.js";
+export {
+  pilotDataManifestSchema,
+  pilotPropertyApprovalSchema,
+  pilotPropertyProvenanceSchema,
+  pilotSourceApprovalSchema,
+  publicHistoricalRenterHousingSchema,
+  publicPropertyProvenanceSchema,
+  type PilotDataManifest,
+  type PilotPropertyApproval,
+  type PublicHistoricalRenterHousing
+} from "./pilot-cohort.js";
 
 export {
   malwareScanStatusSchema,

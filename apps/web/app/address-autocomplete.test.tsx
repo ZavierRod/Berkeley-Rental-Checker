@@ -71,7 +71,7 @@ describe("address autocomplete", () => {
     render(<AddressAutocomplete />);
 
     const input = screen.getByRole("combobox", {
-      name: "Search the fictional demo addresses"
+      name: "Search approved pilot addresses"
     });
 
     expect(input).toHaveAttribute("aria-autocomplete", "list");
@@ -107,7 +107,7 @@ describe("address autocomplete", () => {
       await vi.advanceTimersByTimeAsync(1);
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Searching demo addresses…")).toBeInTheDocument();
+    expect(screen.getByText("Searching pilot addresses…")).toBeInTheDocument();
 
     await act(async () => {
       resolveFetch?.(

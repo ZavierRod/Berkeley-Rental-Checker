@@ -73,13 +73,25 @@ tenancy context, and to redact names, signatures, account/payment details,
 phone numbers, emails, unrelated addresses, and unnecessary pages. Government
 identification is explicitly discouraged.
 
-The local adapter implements `PrivateObjectStorage` with process-local
-AES-256-GCM encrypted memory. Database rows store a random private storage key,
-content type, byte size, and SHA-256 integrity hash—not document bytes. This is
-a test/development adapter, not a production storage-vendor approval. A
-production provider must use private encrypted storage and complete the ADR
-review before launch. Environment validation fails closed when
-`encrypted-memory` is selected with `NODE_ENV=production`.
+`PrivateObjectStorage` has two explicit adapters. Process-local AES-256-GCM
+encrypted memory remains the default for tests and development and is forbidden
+with `NODE_ENV=production`. The encrypted filesystem adapter persists
+AES-256-GCM envelopes through atomic, synced `0600` files in a `0700`
+directory, hashes filenames, authenticates the logical object key, and requires
+an explicit absolute directory plus canonical 32-byte base64 key. It also
+requires a separate deletion-journal path and HMAC key. Before deleting an
+object it syncs a signed event containing only the opaque storage-key digest
+and deletion time; it never places the key, content, or identity in that
+journal. Database rows store a random private storage key, content type, byte
+size, and SHA-256 integrity hash—not document bytes.
+
+The filesystem adapter is production-shaped engineering, not storage-vendor,
+durable-volume, backup, or key-management approval. Its two-start local
+rehearsal is recorded in
+`docs/pilot/private-storage-rehearsal-2026-07-24.md`. Production Security and
+Privacy must still approve and exercise the deployed topology before launch.
+The local stale-backup/deletion rehearsal is separately recorded in
+`docs/pilot/private-restore-deletion-rehearsal-2026-07-24.md`.
 
 ### Upload protocol and validation
 

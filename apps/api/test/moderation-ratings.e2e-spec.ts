@@ -19,6 +19,11 @@ const managerId = "90000000-0000-4000-8000-000000000003";
 const propertyOne = "10000000-0000-4000-8000-000000000001";
 const propertyTwo = "10000000-0000-4000-8000-000000000002";
 const userIds: string[] = [];
+const runId = randomUUID();
+
+function testEmail(label: string) {
+  return `${label}.${runId}@example.invalid`;
+}
 
 function cookie(response: request.Response) {
   const header = response.headers["set-cookie"];
@@ -93,6 +98,40 @@ function reviewInput(
     tenancyStartMonth: "2025-08",
     unitId: null,
     unitType: "Two bedroom"
+  };
+}
+
+function buildingReviewInput() {
+  return {
+    anonymousDisplayName: "Fictional Smoke Tenant",
+    details: [
+      {
+        category: "UNIT_CONDITION",
+        comment: "Fictional structured smoke detail for workflow verification.",
+        eventOccurred: true,
+        eventScope: "BUILDING",
+        frequency: "ONCE",
+        question: "PLUMBING",
+        recurred: false,
+        reportedToManagement: "REPORTED",
+        resolution: "RESOLVED",
+        responseSpeed: "WITHIN_WEEK"
+      }
+    ],
+    hideUnitPublicly: true,
+    monthlyRentMaximumCents: null,
+    monthlyRentMinimumCents: null,
+    organizationId: null,
+    organizationRole: null,
+    propertyId: propertyOne,
+    ratings: [],
+    roommateCount: 1,
+    scope: "BUILDING",
+    tenantStatus: "FORMER",
+    tenancyEndMonth: "2026-05",
+    tenancyStartMonth: "2025-08",
+    unitId: null,
+    unitType: "Fictional two-bedroom"
   };
 }
 
@@ -187,16 +226,12 @@ describe("moderated public reviews and management aggregates", () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix("api");
     await app.init();
-    owner = await register(app, "t19-owner@example.invalid");
-    other = await register(app, "t19-other@example.invalid");
-    moderator = await register(
-      app,
-      "t19-moderator@example.invalid",
-      "MODERATOR"
-    );
+    owner = await register(app, testEmail("t19-owner"));
+    other = await register(app, testEmail("t19-other"));
+    moderator = await register(app, testEmail("t19-moderator"), "MODERATOR");
     administrator = await register(
       app,
-      "t19-admin@example.invalid",
+      testEmail("t19-admin"),
       "ADMINISTRATOR"
     );
   });
@@ -257,6 +292,36 @@ describe("moderated public reviews and management aggregates", () => {
       "APPROVE"
     ).expect(409);
     expect(response.body.error.code).toBe("TENANCY_NOT_ACCEPTED");
+  });
+
+  it("renders a submitted building-scoped review in the moderation queue", async () => {
+    const created = await request(app.getHttpServer())
+      .post("/api/reviews")
+      .set("Cookie", owner.cookie)
+      .send(buildingReviewInput())
+      .expect(201);
+    const draft = privateReviewSchema.parse(created.body);
+    await request(app.getHttpServer())
+      .post(`/api/reviews/${draft.id}/submit`)
+      .set("Cookie", owner.cookie)
+      .send({ revision: draft.revision })
+      .expect(201);
+
+    const queue = await request(app.getHttpServer())
+      .get("/api/admin/reviews/pending")
+      .set("Cookie", moderator.cookie)
+      .expect(200);
+    expect(queue.body.reviews).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: draft.id,
+          organization: null,
+          scope: "BUILDING",
+          status: "PENDING_VERIFICATION",
+          unit: null
+        })
+      ])
+    );
   });
 
   it("publishes an anonymous, redacted, date-coarsened payload only after both gates", async () => {
@@ -557,3 +622,4 @@ describe("moderated public reviews and management aggregates", () => {
     });
   });
 });
+import { randomUUID } from "node:crypto";

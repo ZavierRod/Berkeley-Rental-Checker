@@ -10,7 +10,11 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { demoDataNotice, type PublicProperty } from "@repo/types";
+import {
+  demoDataNotice,
+  pilotDataNotice,
+  type PublicProperty
+} from "@repo/types";
 
 import { PropertyReport } from "./property-report";
 
@@ -72,6 +76,7 @@ const property: PublicProperty = {
   ],
   demoData: true as const,
   demoNotice: demoDataNotice,
+  historicalRenterHousing: null,
   id: propertyId,
   isFictional: true as const,
   neighborhood: "Fictional Southside",
@@ -337,6 +342,61 @@ const property: PublicProperty = {
   yearBuilt: 1964
 };
 
+const realPilotPropertyId = "20e2b4bf-4b46-4461-be0a-ed3f68a765ac";
+const realPilotProperty: PublicProperty = {
+  address: {
+    city: "Berkeley",
+    display: "2020 Durant Avenue, Berkeley, CA",
+    postalCode: null,
+    state: "CA"
+  },
+  aliases: [],
+  asOf: "2026-07-24T00:00:00.000Z",
+  changes: [],
+  demoData: false,
+  demoNotice: pilotDataNotice,
+  historicalRenterHousing: {
+    affordableUnitCount: 43,
+    asOf: "2023-02-17",
+    classification: "RENTER_HOUSING",
+    fieldSetVersion: "ten-property-pilot-fields-v1",
+    provenance: [
+      {
+        name: "City of Berkeley 2023-2031 Housing Element",
+        recordRef: "Appendix A, Table A-1: 2020 Durant Avenue",
+        retrievedAt: "2026-07-24T00:00:00.000Z",
+        sourceId: "city-berkeley-housing-element-2023",
+        sourceUpdatedAt: "2023-02-17T00:00:00.000Z",
+        url: "https://berkeleyca.gov/housing-element"
+      },
+      {
+        name: "City of Berkeley Taxable Square Footage",
+        recordRef: "APN 055 189501801",
+        retrievedAt: "2026-07-24T00:00:00.000Z",
+        sourceId: "city-berkeley-taxable-square-footage-9a47-nj4i",
+        sourceUpdatedAt: "2025-09-18T00:00:00.000Z",
+        url: "https://data.cityofberkeley.info/"
+      }
+    ]
+  },
+  id: realPilotPropertyId,
+  isFictional: false,
+  neighborhood: null,
+  officialRecords: [],
+  parcelNumber: "055189501801",
+  propertyType: null,
+  relationshipGraph: {
+    organizationRelationships: [],
+    propertyRelationships: []
+  },
+  scope: { propertyId: realPilotPropertyId, type: "PROPERTY" },
+  sourceCoverage: [],
+  sourceReviewedAt: "2026-07-24T00:00:00.000Z",
+  unitCount: null,
+  units: [],
+  yearBuilt: null
+};
+
 function okResponse(body = property) {
   return new Response(JSON.stringify(body), { status: 200 });
 }
@@ -347,6 +407,43 @@ afterEach(() => {
 });
 
 describe("API-backed property report", () => {
+  it("renders the approved real facts with provenance and explicit unchecked domains", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(okResponse(realPilotProperty))
+    );
+    render(<PropertyReport propertyId={realPilotPropertyId} />);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "2020 Durant Avenue, Berkeley, CA"
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Invite-only pilot report · building scope")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Renter housing (2023)")).toBeInTheDocument();
+    expect(screen.getByText("43")).toBeInTheDocument();
+    expect(screen.getByText("055189501801")).toBeInTheDocument();
+    expect(
+      screen.getByText("City of Berkeley 2023-2031 Housing Element")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Official records not checked" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/this empty state is not a clean-history finding/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /official records, rent information, reviews, ownership/i
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/fictional property report/i)
+    ).not.toBeInTheDocument();
+  });
+
   it("shows loading, then property facts and explicit empty evidence domains", async () => {
     let resolveFetch: ((response: Response) => void) | undefined;
     vi.stubGlobal(
@@ -486,7 +583,7 @@ describe("API-backed property report", () => {
       screen.getByRole("heading", { name: "Partially covered" })
     ).toBeInTheDocument();
     expect(screen.getByText("$1,895.00")).toBeInTheDocument();
-    expect(screen.getByText("Unavailable")).toBeInTheDocument();
+    expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
     expect(screen.getByText("Not applicable")).toBeInTheDocument();
     expect(screen.queryByText("$2,350.00")).not.toBeInTheDocument();
     expect(

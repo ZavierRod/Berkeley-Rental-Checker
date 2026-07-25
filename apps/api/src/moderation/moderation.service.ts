@@ -35,7 +35,7 @@ const piiPatterns: Array<[string, RegExp]> = [
   ["URL", /\bhttps?:\/\/\S+/i]
 ];
 
-function flags(comments: Array<string | null>) {
+export function reviewTextSafetyFlags(comments: Array<string | null>) {
   const text = comments.filter(Boolean).join("\n");
   return {
     pii: piiPatterns
@@ -143,7 +143,19 @@ export class ModerationService {
         ...privateReviewSchema.parse({
           ...review,
           createdAt: review.createdAt.toISOString(),
-          details: review.details,
+          details: review.details.map((detail) => ({
+            category: detail.category,
+            comment: detail.comment,
+            eventOccurred: detail.eventOccurred,
+            eventScope: detail.eventScope,
+            frequency: detail.frequency,
+            id: detail.id,
+            question: detail.question,
+            recurred: detail.recurred,
+            reportedToManagement: detail.reportedToManagement,
+            resolution: detail.resolution,
+            responseSpeed: detail.responseSpeed
+          })),
           organization:
             review.organization === null
               ? null
@@ -180,7 +192,9 @@ export class ModerationService {
           redactions: event.redactions,
           seriousFlags: event.seriousFlags
         })),
-        safetyFlags: flags(review.details.map((detail) => detail.comment)),
+        safetyFlags: reviewTextSafetyFlags(
+          review.details.map((detail) => detail.comment)
+        ),
         verifications: review.verifications.map((verification) => ({
           decision: verification.decision,
           id: verification.id,
@@ -203,7 +217,9 @@ export class ModerationService {
     if (review === null) throw notFound();
     const previousStatus = review.status;
     let newStatus = previousStatus;
-    const safetyFlags = flags(review.details.map((detail) => detail.comment));
+    const safetyFlags = reviewTextSafetyFlags(
+      review.details.map((detail) => detail.comment)
+    );
     let payload: ReturnType<typeof publicPayload> | null = null;
 
     if (
@@ -313,7 +329,7 @@ export class ModerationService {
       }
       const now = new Date();
       payload = publicPayload(review, input.redactions, now);
-      const postRedactionFlags = flags(
+      const postRedactionFlags = reviewTextSafetyFlags(
         payload.details.map((detail) => detail.comment)
       );
       if (

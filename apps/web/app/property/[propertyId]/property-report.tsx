@@ -22,6 +22,10 @@ import {
 } from "@repo/types";
 import { EvidenceLabel } from "@repo/ui";
 import { PublicReviewList } from "../../public-review-list";
+import { CorrectionContext } from "../../correction-context";
+import { EvidenceSummaryPanel } from "./evidence-summary-panel";
+import { GuidancePanel } from "./guidance-panel";
+import { SaveSharePanel } from "./save-share-panel";
 
 const apiOrigin =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
@@ -227,8 +231,8 @@ export function PropertyReport({
         <p className="eyebrow">Property not found</p>
         <h1>This report is not available.</h1>
         <p>
-          The link may be outdated, or this fictional property is not in the
-          public demo catalog.
+          The link may be outdated, or this property is not in the approved
+          pilot catalog.
         </p>
         <Link href="/">Search another address</Link>
       </main>
@@ -291,12 +295,17 @@ export function PropertyReport({
         <section className="report-masthead" aria-labelledby="report-title">
           <div>
             <p className="eyebrow">
-              Fictional property report · building scope
+              {property.isFictional
+                ? "Fictional property report · building scope"
+                : "Invite-only pilot report · building scope"}
             </p>
             <h1 id="report-title">{property.address.display}</h1>
             <p>
               {displayValue(property.neighborhood)} · {property.address.city},{" "}
-              {property.address.state} {property.address.postalCode}
+              {property.address.state}
+              {property.address.postalCode
+                ? ` ${property.address.postalCode}`
+                : ""}
             </p>
           </div>
           <div className="confidence-stamp">
@@ -315,6 +324,9 @@ export function PropertyReport({
           </Link>
         </section>
         <PublicReviewList endpoint={`/api/properties/${property.id}/reviews`} />
+        <CorrectionContext
+          endpoint={`/api/properties/${property.id}/correction-context`}
+        />
 
         <section
           className="unit-switcher"
@@ -349,6 +361,18 @@ export function PropertyReport({
             ))}
           </div>
         </section>
+        <GuidancePanel
+          propertyId={property.id}
+          unitId={selectedUnit?.id ?? null}
+        />
+        <EvidenceSummaryPanel
+          propertyId={property.id}
+          unitId={selectedUnit?.id ?? null}
+        />
+        <SaveSharePanel
+          propertyId={property.id}
+          unitId={selectedUnit?.id ?? null}
+        />
 
         {missingRequestedUnit ? (
           <p className="scope-warning" role="alert">
@@ -388,9 +412,9 @@ export function PropertyReport({
               <p className="eyebrow">What is unclear</p>
               <h2>Evidence coverage is not available yet</h2>
               <p>
-                Some fictional official and rent records are available. Reviews,
-                ownership, and management remain unchecked, and gaps never mean
-                there are no issues.
+                {property.isFictional
+                  ? "Some fictional official and rent records are available. Reviews, ownership, and management remain unchecked, and gaps never mean there are no issues."
+                  : "Official records, rent information, reviews, ownership, and management have not been checked for this pilot property. Missing evidence never means there are no issues."}
               </p>
             </div>
           </article>
@@ -416,7 +440,10 @@ export function PropertyReport({
               <h2>Use the official Berkeley lookup</h2>
               <p>
                 Confirm unit-level rent information directly with the Rent
-                Board. The values below are fictional product fixtures.
+                Board.{" "}
+                {property.isFictional
+                  ? "The values below are fictional product fixtures."
+                  : "This pilot report does not contain Rent Board data."}
               </p>
               <a
                 href="https://rentboard.berkeleyca.gov/services/unit-information-lookup"
@@ -462,6 +489,23 @@ export function PropertyReport({
                   <strong>{displayValue(property.parcelNumber)}</strong>
                 </div>
                 <div>
+                  <span>Historical renter classification</span>
+                  <strong>
+                    {property.historicalRenterHousing
+                      ? `Renter housing (${property.historicalRenterHousing.asOf.slice(0, 4)})`
+                      : "Unavailable"}
+                  </strong>
+                </div>
+                <div>
+                  <span>Affordable units reported in 2023</span>
+                  <strong>
+                    {displayValue(
+                      property.historicalRenterHousing?.affordableUnitCount ??
+                        null
+                    )}
+                  </strong>
+                </div>
+                <div>
                   <span>Selected unit layout</span>
                   <strong>{bedroomLabel(selectedUnit)}</strong>
                 </div>
@@ -475,15 +519,35 @@ export function PropertyReport({
                   {selectedUnit ? "Unit + building scope" : "Building scope"}
                 </EvidenceLabel>
                 <EvidenceLabel tone="confidence">
-                  Demo seed source
+                  {property.isFictional
+                    ? "Demo seed source"
+                    : "Approved City source slice"}
                 </EvidenceLabel>
                 <p>
                   Last reviewed:{" "}
                   {formatDate(
                     selectedUnit?.sourceReviewedAt ?? property.sourceReviewedAt
                   )}
-                  . This is provenance for fictional basic facts only.
+                  .{" "}
+                  {property.isFictional
+                    ? "This is provenance for fictional basic facts only."
+                    : "The renter classification and affordable-unit count are historical 2023 facts, not current availability."}
                 </p>
+                {property.historicalRenterHousing ? (
+                  <ul>
+                    {property.historicalRenterHousing.provenance.map(
+                      (source) => (
+                        <li key={source.sourceId}>
+                          <a href={source.url} rel="noreferrer" target="_blank">
+                            {source.name}
+                          </a>{" "}
+                          · source updated {formatDate(source.sourceUpdatedAt)}{" "}
+                          · retrieved {formatDate(source.retrievedAt)}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                ) : null}
               </div>
             </section>
 
@@ -493,12 +557,20 @@ export function PropertyReport({
               aria-labelledby="official-records-heading"
             >
               <div className="section-heading">
-                <p className="eyebrow">Fictional sourced history</p>
-                <h2 id="official-records-heading">Official-record demo</h2>
+                <p className="eyebrow">
+                  {property.isFictional
+                    ? "Fictional sourced history"
+                    : "Official-record coverage"}
+                </p>
+                <h2 id="official-records-heading">
+                  {property.isFictional
+                    ? "Official-record demo"
+                    : "Official records not checked"}
+                </h2>
                 <p>
-                  Status is reproduced exactly from the fictional source.
-                  Unknown is never treated as active, and resolved history
-                  remains visible.
+                  {property.isFictional
+                    ? "Status is reproduced exactly from the fictional source. Unknown is never treated as active, and resolved history remains visible."
+                    : "No official-record source is approved for this cohort. This empty state is not a clean-history finding."}
                 </p>
               </div>
               <div className="record-groups">
@@ -519,8 +591,8 @@ export function PropertyReport({
                       </div>
                       {records.length === 0 ? (
                         <p className="record-empty">
-                          No fictional records in this group. This is not a
-                          clean-history finding.
+                          No records in this group. This is not a clean-history
+                          finding.
                         </p>
                       ) : (
                         <div className="record-card-list">
@@ -649,7 +721,11 @@ export function PropertyReport({
               aria-labelledby="rent-heading"
             >
               <div className="section-heading">
-                <p className="eyebrow">Unit-scoped fictional registry data</p>
+                <p className="eyebrow">
+                  {property.isFictional
+                    ? "Unit-scoped fictional registry data"
+                    : "Unit-scoped Rent Board data"}
+                </p>
                 <h2 id="rent-heading">Rent-regulation information</h2>
                 <p>
                   Choose a unit to view its own source record. Building scope
@@ -669,7 +745,7 @@ export function PropertyReport({
                 </div>
               ) : selectedUnit.rentRecord === null ? (
                 <div className="rent-empty">
-                  <strong>No fictional rent record for this unit</strong>
+                  <strong>No rent record for this unit</strong>
                   <p>
                     Not checked is not the same as exempt, lawful, or
                     issue-free.
@@ -686,7 +762,11 @@ export function PropertyReport({
                         {rentCoverageLabel(selectedUnit.rentRecord.coverage)}
                       </h3>
                     </div>
-                    <span>Source-reported fictional coverage</span>
+                    <span>
+                      {property.isFictional
+                        ? "Source-reported fictional coverage"
+                        : "Source-reported coverage"}
+                    </span>
                   </div>
                   <p>{selectedUnit.rentRecord.coverageDetail}</p>
                   <dl className="rent-fields">
@@ -731,8 +811,8 @@ export function PropertyReport({
                     <h4>How to read this</h4>
                     <ul>
                       <li>
-                        <strong>Source says:</strong> the fictional coverage and
-                        field states shown above.
+                        <strong>Source says:</strong> the coverage and field
+                        states shown above.
                       </li>
                       <li>
                         <strong>May mean:</strong> different rent rules could
@@ -777,11 +857,11 @@ export function PropertyReport({
                     </a>
                   </div>
                   <p className="rent-disclaimer">
-                    Required disclaimer: This fictional report is educational
-                    and does not determine whether a unit is legally covered,
-                    exempt, compliant, or charging a lawful rent. Blank,
-                    unavailable, not applicable, and unknown are distinct source
-                    states—not negative findings.
+                    Required disclaimer: This report is educational and does not
+                    determine whether a unit is legally covered, exempt,
+                    compliant, or charging a lawful rent. Blank, unavailable,
+                    not applicable, and unknown are distinct source states—not
+                    negative findings.
                   </p>
                 </div>
               )}
@@ -796,9 +876,9 @@ export function PropertyReport({
                 <p className="eyebrow">Sourced, time-bound relationships</p>
                 <h2 id="relationships-heading">Owner and management graph</h2>
                 <p>
-                  These fictional relationships preserve source wording,
-                  validity, match method, and confidence. Possible matches are
-                  never presented as confirmed.
+                  {property.isFictional
+                    ? "These fictional relationships preserve source wording, validity, match method, and confidence. Possible matches are never presented as confirmed."
+                    : "No ownership or management source is approved for this cohort. An empty graph does not mean ownership or management is unknown to official agencies."}
                 </p>
               </div>
               <div className="relationship-grid">

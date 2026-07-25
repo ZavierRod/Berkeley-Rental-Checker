@@ -72,7 +72,7 @@ export class PropertiesController {
         demoNotice: demoDataNotice,
         error: {
           code: "PROPERTY_NOT_FOUND",
-          message: "No fictional demo property was found for this ID."
+          message: "No approved pilot property was found for this ID."
         }
       });
     }
@@ -99,7 +99,7 @@ export class PropertiesController {
         demoNotice: demoDataNotice,
         error: {
           code: "PROPERTY_NOT_FOUND",
-          message: "No fictional demo property was found for this ID."
+          message: "No approved pilot property was found for this ID."
         }
       });
     }
@@ -125,7 +125,7 @@ export class PropertiesController {
         demoNotice: demoDataNotice,
         error: {
           code: "PROPERTY_NOT_FOUND",
-          message: "No fictional demo property was found for this ID."
+          message: "No approved pilot property was found for this ID."
         }
       });
     }
@@ -151,7 +151,7 @@ export class PropertiesController {
         demoNotice: demoDataNotice,
         error: {
           code: "PROPERTY_NOT_FOUND",
-          message: "No fictional demo property was found for this ID."
+          message: "No approved pilot property was found for this ID."
         }
       });
     }
@@ -182,7 +182,7 @@ export class PropertiesController {
         demoNotice: demoDataNotice,
         error: {
           code: "PROPERTY_NOT_FOUND",
-          message: "No fictional demo property was found for this ID."
+          message: "No approved pilot property was found for this ID."
         }
       });
     }

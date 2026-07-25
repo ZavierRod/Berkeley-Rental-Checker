@@ -5,7 +5,9 @@ import {
   demoDataNotice,
   officialRecordsResponseSchema,
   parseAddressSearch,
+  pilotDataNotice,
   propertySearchResponseSchema,
+  publicHistoricalRenterHousingSchema,
   publicPropertySchema,
   publicRelationshipGraphSchema,
   publicRentRecordSchema,
@@ -61,6 +63,11 @@ const publicPropertyInclude = {
     take: 1,
     where: { isFictional: true }
   },
+  sourceRecords: {
+    include: { dataSource: true },
+    orderBy: { dataSource: { slug: "asc" } },
+    where: { isFictional: false }
+  },
   units: {
     include: {
       rentRecords: {
@@ -80,6 +87,7 @@ type PropertyWithRelations = Prisma.PropertyGetPayload<{
 
 interface RankedSearchRow {
   displayAddress: string;
+  isFictional: boolean;
   matchedAddress: string;
   matchedUnitId: string | null;
   matchedUnitLabel: string | null;
@@ -168,6 +176,13 @@ function toPublicRentRecord(
   });
 }
 
+function jsonObject(value: Prisma.JsonValue): Prisma.JsonObject {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  return value;
+}
+
 function toPublicProperty(property: PropertyWithRelations): PublicProperty {
   const asOf =
     property.reportSnapshots[0]?.asOf ??
@@ -185,6 +200,30 @@ function toPublicProperty(property: PropertyWithRelations): PublicProperty {
       SOURCE_REPORTED:
         "Source reports this relationship; the platform has not confirmed it."
     })[state];
+  const housingRecord = property.sourceRecords.find(
+    (record) => record.dataSource.slug === "city-berkeley-housing-element-2023"
+  );
+  const housingPayload =
+    housingRecord === undefined
+      ? {}
+      : jsonObject(housingRecord.normalizedPayload);
+  const historicalRenterHousing =
+    housingRecord === undefined
+      ? null
+      : publicHistoricalRenterHousingSchema.parse({
+          affordableUnitCount: housingPayload.affordableUnitCount,
+          asOf: housingPayload.historicalRenterHousingAsOf,
+          classification: housingPayload.historicalRenterHousingClassification,
+          fieldSetVersion: housingRecord.parserVersion,
+          provenance: property.sourceRecords.map((record) => ({
+            name: record.dataSource.name,
+            recordRef: record.rawReference,
+            retrievedAt: record.retrievedAt.toISOString(),
+            sourceId: record.dataSource.slug,
+            sourceUpdatedAt: record.sourceUpdatedAt?.toISOString(),
+            url: record.dataSource.baseUrl
+          }))
+        });
 
   const propertyRelationships = property.propertyRelationships.map(
     (relationship) => ({
@@ -294,10 +333,11 @@ function toPublicProperty(property: PropertyWithRelations): PublicProperty {
         },
         summary: change.summary
       })),
-    demoData: true,
-    demoNotice: demoDataNotice,
+    demoData: property.isFictional,
+    demoNotice: property.isFictional ? demoDataNotice : pilotDataNotice,
+    historicalRenterHousing,
     id: property.id,
-    isFictional: true,
+    isFictional: property.isFictional,
     neighborhood: property.neighborhood,
     officialRecords: property.officialRecords.map(toPublicOfficialRecord),
     parcelNumber: property.parcelNumber,
@@ -354,7 +394,7 @@ function toPublicProperty(property: PropertyWithRelations): PublicProperty {
       bathroomCount: decimalToNumber(unit.bathroomCount),
       bedroomCount: decimalToNumber(unit.bedroomCount),
       id: unit.id,
-      isFictional: true,
+      isFictional: unit.isFictional,
       label: unit.unitLabel,
       rentRecord:
         unit.rentRecords[0] === undefined
@@ -378,7 +418,45 @@ export class PropertiesService {
       include: publicPropertyInclude,
       where: {
         id: propertyId,
-        isFictional: true
+        OR: [
+          { isFictional: true },
+          {
+            AND: [
+              {
+                sourceRecords: {
+                  some: {
+                    dataSource: {
+                      slug: "city-berkeley-housing-element-2023"
+                    },
+                    isFictional: false
+                  }
+                }
+              },
+              {
+                sourceRecords: {
+                  some: {
+                    dataSource: {
+                      slug: "city-berkeley-taxable-square-footage-9a47-nj4i"
+                    },
+                    isFictional: false
+                  }
+                }
+              },
+              {
+                sourceRecords: {
+                  every: {
+                    dataSource: {
+                      approvalStatus: "PROTOTYPE_APPROVED",
+                      enabled: true
+                    },
+                    isFictional: false
+                  }
+                }
+              }
+            ],
+            isFictional: false
+          }
+        ]
       }
     });
 
@@ -408,7 +486,7 @@ export class PropertiesService {
           (record) => record.status === "UNKNOWN"
         )
       },
-      demoData: true,
+      demoData: property.demoData,
       propertyId
     });
   }
@@ -420,7 +498,7 @@ export class PropertiesService {
       asOf: property.asOf,
       changes: property.changes,
       coverage: property.sourceCoverage,
-      demoData: true,
+      demoData: property.demoData,
       propertyId
     };
   }
@@ -431,7 +509,7 @@ export class PropertiesService {
     return {
       asOf: property.asOf,
       data: property.relationshipGraph,
-      demoData: true,
+      demoData: property.demoData,
       propertyId
     };
   }
@@ -444,7 +522,7 @@ export class PropertiesService {
 
     return rentRecordResponseSchema.parse({
       data: unit.rentRecord,
-      demoData: true,
+      demoData: property.demoData,
       propertyId,
       unitId
     });
@@ -459,6 +537,7 @@ export class PropertiesService {
           p.id AS "propertyId",
           p.display_address AS "displayAddress",
           p.display_address AS "matchedAddress",
+          p.is_fictional AS "isFictional",
           p.neighborhood,
           'CANONICAL'::text AS "sourceKind",
           p.normalized_address AS identity_address,
@@ -468,7 +547,33 @@ export class PropertiesService {
             ${parsed.normalizedAddress}
           ) AS similarity_score
         FROM properties p
-        WHERE p.is_fictional = true
+        WHERE
+          p.is_fictional = true
+          OR (
+            p.is_fictional = false
+            AND EXISTS (
+              SELECT 1
+              FROM source_records sr
+              JOIN data_sources ds ON ds.id = sr.data_source_id
+              WHERE
+                sr.property_id = p.id
+                AND sr.is_fictional = false
+                AND ds.slug = 'city-berkeley-housing-element-2023'
+                AND ds.approval_status = 'PROTOTYPE_APPROVED'
+                AND ds.enabled = true
+            )
+            AND EXISTS (
+              SELECT 1
+              FROM source_records sr
+              JOIN data_sources ds ON ds.id = sr.data_source_id
+              WHERE
+                sr.property_id = p.id
+                AND sr.is_fictional = false
+                AND ds.slug = 'city-berkeley-taxable-square-footage-9a47-nj4i'
+                AND ds.approval_status = 'PROTOTYPE_APPROVED'
+                AND ds.enabled = true
+            )
+          )
 
         UNION ALL
 
@@ -476,6 +581,7 @@ export class PropertiesService {
           p.id AS "propertyId",
           p.display_address AS "displayAddress",
           a.display_address AS "matchedAddress",
+          p.is_fictional AS "isFictional",
           p.neighborhood,
           'ALIAS'::text AS "sourceKind",
           a.normalized_address AS identity_address,
@@ -496,6 +602,7 @@ export class PropertiesService {
           "propertyId",
           "displayAddress",
           "matchedAddress",
+          "isFictional",
           neighborhood,
           "sourceKind",
           identity_address,
@@ -510,7 +617,7 @@ export class PropertiesService {
         WHERE
           search_address = ${parsed.normalizedAddress}
           OR search_address LIKE ${`%${parsed.normalizedAddress}%`}
-          OR similarity_score >= 0.30
+          OR similarity_score >= 0.36
         ORDER BY
           "propertyId",
           CASE
@@ -525,6 +632,7 @@ export class PropertiesService {
         ranked."propertyId",
         ranked."displayAddress",
         ranked."matchedAddress",
+        ranked."isFictional",
         ranked.neighborhood,
         ranked."sourceKind",
         ranked.rank::double precision AS rank,
@@ -536,7 +644,7 @@ export class PropertiesService {
         FROM units u
         WHERE
           u.property_id = ranked."propertyId"
-          AND u.is_fictional = true
+          AND u.is_fictional = ranked."isFictional"
           AND u.normalized_unit_label = ${unitLabel ?? ""}
         LIMIT 1
       ) matched_unit ON ${unitLabel !== null}
@@ -584,8 +692,8 @@ export class PropertiesService {
 
       return {
         address: row.displayAddress,
-        demoData: true as const,
-        demoNotice: demoDataNotice,
+        demoData: row.isFictional,
+        demoNotice: row.isFictional ? demoDataNotice : pilotDataNotice,
         matchedAddress: row.matchedAddress,
         matchedUnit:
           row.matchedUnitId && row.matchedUnitLabel
@@ -605,8 +713,10 @@ export class PropertiesService {
     return propertySearchResponseSchema.parse({
       data,
       meta: {
-        demoData: true,
-        demoNotice: demoDataNotice,
+        demoData: data.every((result) => result.demoData),
+        demoNotice: data.every((result) => result.demoData)
+          ? demoDataNotice
+          : pilotDataNotice,
         normalizedQuery: parsed.normalizedAddress,
         query,
         resultCount: data.length

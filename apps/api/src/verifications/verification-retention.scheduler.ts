@@ -6,6 +6,8 @@ import {
 } from "@nestjs/common";
 
 import { VerificationsService } from "./verifications.service.js";
+import { CorrectionsService } from "../corrections/corrections.service.js";
+import { OperationalMetricsService } from "../operations/operational-metrics.service.js";
 
 function intervalMilliseconds() {
   const value = Number(
@@ -23,13 +25,23 @@ export class VerificationRetentionScheduler
   private timer: NodeJS.Timeout | undefined;
 
   constructor(
+    @Inject(CorrectionsService)
+    private readonly corrections: CorrectionsService,
+    @Inject(OperationalMetricsService)
+    private readonly metrics: OperationalMetricsService,
     @Inject(VerificationsService)
     private readonly verifications: VerificationsService
   ) {}
 
   onModuleInit() {
     this.timer = setInterval(() => {
-      void this.verifications.runRetention().catch(() => undefined);
+      void Promise.all([
+        this.verifications.runRetention(),
+        this.corrections.runEvidenceRetention()
+      ]).then(
+        () => this.metrics.recordJob("private_evidence_retention", "succeeded"),
+        () => this.metrics.recordJob("private_evidence_retention", "failed")
+      );
     }, intervalMilliseconds());
     this.timer.unref();
   }

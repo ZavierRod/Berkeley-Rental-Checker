@@ -9,6 +9,64 @@ info:
 servers:
   - url: http://localhost:3001
 paths:
+  /api/health/live:
+    get:
+      operationId: getApiLiveness
+      summary: Process liveness without dependency details
+      responses:
+        "200":
+          description: API process is live
+  /api/health/ready:
+    get:
+      operationId: getApiReadiness
+      summary: Database and private-storage readiness
+      responses:
+        "200":
+          description: Required pilot dependencies are ready
+        "503":
+          description: One or more required dependencies are unavailable
+  /api/internal/operations/metrics:
+    get:
+      operationId: getPrivacySafeOperationalMetrics
+      summary: Get aggregate privacy-safe pilot operations metrics
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: >-
+            Fixed-category request counts, status classes, latency buckets,
+            abuse blocks, and allowlisted aggregate product events. Never
+            contains identity, address/query, object IDs, tokens, headers,
+            user agent, bodies, document metadata, or private content.
+        "401": { description: Authentication required }
+        "403": { description: Administrator role required }
+  /api/internal/operations/alerts/test:
+    post:
+      operationId: sendOperationalAlertDeliveryTest
+      summary: Send the fixed privacy-safe alert delivery test
+      description: >-
+        Administrator-only production-readiness operation. Sends no arbitrary
+        body or user content. Success requires an authenticated receiver
+        acknowledgement containing the same opaque alert ID.
+      security:
+        - sessionCookie: []
+      responses:
+        "201":
+          description: Receiver authenticated and acknowledged the test alert
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [acknowledged, alertId, attempts]
+                properties:
+                  acknowledged: { const: true }
+                  alertId: { type: string, format: uuid }
+                  attempts: { type: integer, minimum: 1, maximum: 3 }
+        "401": { description: Authentication required }
+        "403": { description: Administrator role required }
+        "503":
+          description: Alert delivery is disabled or was not acknowledged
   /api/properties/search:
     get:
       operationId: searchProperties
@@ -490,7 +548,9 @@ paths:
   /api/internal/verifications/retention/run:
     post:
       operationId: runPrivateVerificationRetention
-      summary: Idempotently delete evidence whose retention deadline passed
+      summary: >-
+        Idempotently delete verification and correction evidence whose
+        retention deadline passed
       security: [{ sessionCookie: [] }]
       responses:
         "201":
@@ -599,6 +659,192 @@ paths:
         "201": { description: Action recorded }
         "403": { description: Role or escalation authorization failed }
         "409": { description: Publication gate failed }
+  /api/corrections:
+    post:
+      operationId: submitCorrection
+      summary: Submit a private field correction, resolution, entity-link, dispute, or profile claim
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CorrectionInput" }
+      responses:
+        "201":
+          { description: Private correction request and audit event created }
+        "400": { description: Request/target combination failed validation }
+        "403":
+          { description: Verified profile claim required for review dispute }
+  /api/corrections/{correctionId}/evidence:
+    post:
+      operationId: uploadCorrectionEvidence
+      summary: Upload private correction evidence
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: correctionId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          {
+            description: Private evidence encrypted in pending-scan state and access event recorded
+          }
+        "422": { description: Invalid type, signature, base64, or size }
+  /api/correction-evidence/{evidenceId}/access:
+    post:
+      operationId: accessCleanCorrectionEvidence
+      summary: Access clean private correction evidence with an audit reason
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: evidenceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201":
+          {
+            description: Clean private evidence returned to an authorized actor
+          }
+        "404": { description: Unknown or inaccessible evidence }
+        "409":
+          {
+            description: Evidence is pending,
+            rejected,
+            deleted,
+            or unavailable
+          }
+  /api/admin/correction-evidence/{evidenceId}/scan:
+    patch:
+      operationId: updateCorrectionEvidenceScan
+      summary: Record a clean or rejected malware result
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: evidenceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Scan state updated; rejected content is deleted }
+        "403": { description: Moderator or administrator role required }
+        "404": { description: Unknown, already scanned, or deleted evidence }
+  /api/account/corrections:
+    get:
+      operationId: listOwnCorrections
+      summary: List the current user's private correction requests and outcomes
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200": { description: Private correction list }
+  /api/account/notices:
+    get:
+      operationId: listCorrectionNotices
+      summary: List privacy-preserving material dispute and response notices
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200": { description: Notices exclude responder evidence and identity }
+  /api/admin/corrections:
+    get:
+      operationId: listCorrectionQueue
+      summary: List the restricted correction queue
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200": { description: Restricted queue with private evidence metadata }
+        "403": { description: Moderator or administrator role required }
+  /api/admin/corrections/{correctionId}/resolve:
+    post:
+      operationId: resolveCorrection
+      summary: Resolve a correction with an immutable audit and public material history
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: correctionId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Accepted, partially accepted, or rejected }
+        "403":
+          {
+            description: Administrator role or conflict-of-interest rule failed
+          }
+  /api/reviews/{reviewId}/responses:
+    post:
+      operationId: submitOwnerResponse
+      summary: Submit one response as a verified organization representative
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: reviewId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Response queued for moderation }
+        "403": { description: Matching verified profile claim required }
+        "409": { description: A response already exists }
+  /api/properties/{propertyId}/correction-context:
+    get:
+      operationId: getPropertyCorrectionContext
+      summary: Get privacy-safe under-review state and material-change history
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          { description: Public correction context without private evidence }
+  /api/properties/{propertyId}/questions:
+    get:
+      operationId: getBeforeYouSignQuestions
+      summary: Generate deterministic evidence-linked questions
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: unitId
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Versioned questions with one or more source triggers each
+  /api/resources:
+    get:
+      operationId: listTenantResources
+      summary: List active centrally managed tenant resources
+      responses:
+        "200":
+          {
+            description: Emergency and official resources are explicitly labeled
+          }
+  /api/admin/resources:
+    get:
+      operationId: listAllTenantResources
+      summary: List active and inactive tenant resources
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200": { description: Administrator resource directory }
+    post:
+      operationId: createTenantResource
+      summary: Add a maintained tenant resource
+      security: [{ sessionCookie: [] }]
+      responses:
+        "201": { description: Resource created }
+  /api/properties/{propertyId}/tour-checklist:
+    get:
+      operationId: getPrivateTourChecklist
+      summary: Get or create an account-private mobile tour checklist
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: unitId
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Private checklist and notes }
+        "401": { description: Authentication required }
   /api/research-requests:
     post:
       operationId: createResearchRequest
@@ -626,6 +872,141 @@ paths:
           description: Invalid or non-Berkeley address
         "429":
           description: Anonymous client rate limit reached
+  /api/properties/{propertyId}/evidence-summary:
+    get:
+      operationId: getEvidenceSummary
+      summary: Get or idempotently calculate separate evidence and data-confidence labels
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: unitId
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Versioned deterministic output with visible components
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceSummarySnapshot"
+        "404": { description: Property or exact unit scope not found }
+  /api/properties/{propertyId}/evidence-summary/history:
+    get:
+      operationId: getEvidenceSummaryHistory
+      summary: List immutable historical calculation versions for one exact scope
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: unitId
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Newest-first immutable summary history }
+  /api/saved-properties:
+    get:
+      operationId: listPrivateSavedProperties
+      summary: List the authenticated user's private hunt details
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200": { description: Owner-only saved property scopes }
+        "401": { description: Authentication required }
+    post:
+      operationId: savePrivateProperty
+      summary: Create or update one exact property or unit save
+      security: [{ sessionCookie: [] }]
+      responses:
+        "201":
+          description: Private saved property
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateSavedProperty"
+        "401": { description: Authentication required }
+  /api/saved-properties/{savedPropertyId}:
+    patch:
+      operationId: updatePrivateSavedProperty
+      summary: Update an owned save's private details
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: savedPropertyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Updated owner-only save }
+        "404": { description: Save unavailable to this account }
+    delete:
+      operationId: deletePrivateSavedProperty
+      summary: Delete an owned saved property
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: savedPropertyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Private save deleted }
+        "404": { description: Save unavailable to this account }
+  /api/saved-properties/compare:
+    post:
+      operationId: comparePrivateSavedProperties
+      summary: Compare exactly two or three owned saves
+      security: [{ sessionCookie: [] }]
+      responses:
+        "201":
+          description: Private details plus scoped public provenance, freshness, and confidence
+        "400": { description: Selection is not two or three distinct IDs }
+        "404": { description: At least one save is not owned }
+  /api/report-shares:
+    post:
+      operationId: createStablePublicReportShare
+      summary: Freeze a public-only report for 1–90 days
+      security: [{ sessionCookie: [] }]
+      responses:
+        "201":
+          { description: One-time bearer token plus private share metadata }
+        "401": { description: Authentication required }
+  /api/account/report-shares:
+    get:
+      operationId: listOwnedReportShares
+      summary: List owned share metadata without bearer tokens
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200": { description: Active, expired, and revoked owner metadata }
+  /api/report-shares/{shareId}:
+    delete:
+      operationId: revokePublicReportShare
+      summary: Permanently revoke an owned public report link
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: path
+          name: shareId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Revocation is final }
+        "404": { description: Link unavailable to this account }
+  /api/shared-reports/{token}:
+    get:
+      operationId: getStablePublicReportShare
+      summary: Read a frozen public-only snapshot and current change notice
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+      responses:
+        "200":
+          description: Stable snapshot, expiry, and changed-since notice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicSharedReport"
+        "404": { description: Invalid, expired, revoked, or deleted link }
 components:
   securitySchemes:
     sessionCookie:
@@ -633,6 +1014,153 @@ components:
       in: cookie
       name: brc_session
   schemas:
+    EvidenceSummarySnapshot:
+      type: object
+      required:
+        [
+          id,
+          propertyId,
+          unitId,
+          ruleVersion,
+          asOf,
+          inputFingerprint,
+          evidenceSummary,
+          dataConfidence,
+          components,
+          methodology
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        propertyId: { type: string, format: uuid }
+        unitId: { type: [string, "null"], format: uuid }
+        ruleVersion: { type: string, example: 2026-07-24.1 }
+        asOf: { type: string, format: date-time }
+        inputFingerprint: { type: string, pattern: "^[0-9a-f]{64}$" }
+        evidenceSummary:
+          type: object
+          required: [label, meaning]
+          properties:
+            label:
+              enum:
+                [
+                  MULTIPLE_CURRENT_SIGNALS,
+                  CURRENT_SIGNAL,
+                  HISTORICAL_SIGNALS_ONLY,
+                  NO_SIGNALS_IN_AVAILABLE_EVIDENCE
+                ]
+            meaning: { type: string }
+        dataConfidence:
+          type: object
+          required: [label, meaning]
+          properties:
+            label: { enum: [HIGH, MEDIUM, LOW] }
+            meaning: { type: string }
+        components:
+          type: object
+          description: >-
+            Visible official-record, distinct-review, source coverage,
+            freshness, relationship-match, and sample-size inputs.
+        methodology:
+          type: object
+          required:
+            [
+              evidenceRule,
+              confidenceRule,
+              officialRecordWindowMonths,
+              tenantExperienceWindowMonths
+            ]
+    PrivateSavedProperty:
+      type: object
+      description: Owner-only; forbidden in public share snapshots.
+      required:
+        [
+          id,
+          propertyId,
+          unit,
+          state,
+          askingRentCents,
+          applicationDeadline,
+          listingUrl,
+          tourAt,
+          privateNotes,
+          createdAt,
+          updatedAt
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        propertyId: { type: string, format: uuid }
+        unit: { type: [object, "null"] }
+        state: { enum: [SAVED, SHORTLISTED, ARCHIVED] }
+        askingRentCents: { type: [integer, "null"] }
+        applicationDeadline: { type: [string, "null"], format: date-time }
+        listingUrl: { type: [string, "null"], format: uri }
+        tourAt: { type: [string, "null"], format: date-time }
+        privateNotes: { type: [string, "null"], maxLength: 4000 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PublicSharedReport:
+      type: object
+      description: >-
+        Frozen public contracts only. Never contains asking rent, deadlines,
+        listing URL, tour time, private notes, user identity, or verification
+        details.
+      required: [snapshot, expiresAt, currentAsOf, changedSinceSnapshot]
+      properties:
+        snapshot:
+          type: object
+          required:
+            [capturedAt, scope, property, reviews, correctionContext, evidence]
+        expiresAt: { type: string, format: date-time }
+        currentAsOf: { type: string, format: date-time }
+        changedSinceSnapshot: { type: boolean }
+    CorrectionInput:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          requestType,
+          targetType,
+          explanation,
+          propertyId,
+          officialRecordId,
+          rentRecordId,
+          propertyRelationshipId,
+          organizationId,
+          reviewId
+        ]
+      description: >-
+        Exactly one target ID must be non-null and match targetType. Review
+        disputes require a verified profile claim and never expose reviewer
+        identity or verification details.
+      properties:
+        requestType:
+          enum:
+            [
+              FIELD_CORRECTION,
+              RESOLUTION_EVIDENCE,
+              ENTITY_LINK,
+              REVIEW_DISPUTE,
+              PROFILE_CLAIM
+            ]
+        targetType:
+          enum:
+            [
+              PROPERTY,
+              OFFICIAL_RECORD,
+              RENT_RECORD,
+              PROPERTY_RELATIONSHIP,
+              ORGANIZATION,
+              REVIEW
+            ]
+        disputedField: { type: [string, "null"], maxLength: 120 }
+        explanation: { type: string, minLength: 20, maxLength: 3000 }
+        proposedValue: {}
+        propertyId: { type: [string, "null"], format: uuid }
+        officialRecordId: { type: [string, "null"], format: uuid }
+        rentRecordId: { type: [string, "null"], format: uuid }
+        propertyRelationshipId: { type: [string, "null"], format: uuid }
+        organizationId: { type: [string, "null"], format: uuid }
+        reviewId: { type: [string, "null"], format: uuid }
     PublicReviewList:
       type: object
       required: [reviews]
@@ -717,9 +1245,11 @@ components:
       required: [demoData, demoNotice]
       properties:
         demoData:
-          const: true
+          type: boolean
         demoNotice:
-          const: Fictional demo data for product testing. It does not describe a real rental property.
+          enum:
+            - Fictional demo data for product testing. It does not describe a real rental property.
+            - Limited invite-only pilot facts from City of Berkeley sources. Rental classification and affordable-unit count are historical 2023 facts; missing evidence does not mean no issues.
     PublicUnit:
       type: object
       required:
@@ -742,7 +1272,7 @@ components:
         bathroomCount:
           type: [number, "null"]
         isFictional:
-          const: true
+          type: boolean
         sourceReviewedAt:
           type: [string, "null"]
           format: date-time
@@ -772,6 +1302,7 @@ components:
             - aliases
             - asOf
             - changes
+            - historicalRenterHousing
             - isFictional
             - neighborhood
             - officialRecords
@@ -799,7 +1330,7 @@ components:
                 state:
                   type: string
                 postalCode:
-                  type: string
+                  type: [string, "null"]
             aliases:
               type: array
               items:
@@ -818,7 +1349,11 @@ components:
               items:
                 $ref: "#/components/schemas/EvidenceChange"
             isFictional:
-              const: true
+              type: boolean
+            historicalRenterHousing:
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/PublicHistoricalRenterHousing"
             neighborhood:
               type: [string, "null"]
             officialRecords:
@@ -855,6 +1390,35 @@ components:
                 $ref: "#/components/schemas/PublicUnit"
             yearBuilt:
               type: [integer, "null"]
+    PublicHistoricalRenterHousing:
+      type: object
+      additionalProperties: false
+      required:
+        [affordableUnitCount, asOf, classification, fieldSetVersion, provenance]
+      properties:
+        affordableUnitCount: { type: integer, minimum: 1 }
+        asOf: { type: string, format: date }
+        classification: { const: RENTER_HOUSING }
+        fieldSetVersion: { const: ten-property-pilot-fields-v1 }
+        provenance:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [name, recordRef, retrievedAt, sourceId, sourceUpdatedAt, url]
+            properties:
+              name: { type: string }
+              recordRef: { type: string }
+              retrievedAt: { type: string, format: date-time }
+              sourceId:
+                enum:
+                  - city-berkeley-housing-element-2023
+                  - city-berkeley-taxable-square-footage-9a47-nj4i
+              sourceUpdatedAt: { type: string, format: date-time }
+              url: { type: string, format: uri }
     SourceCoverage:
       type: object
       required:
@@ -958,7 +1522,7 @@ components:
         coverage:
           type: array
           items: { $ref: "#/components/schemas/SourceCoverage" }
-        demoData: { const: true }
+        demoData: { type: boolean }
         propertyId: { type: string, format: uuid }
     RelationshipGraphResponse:
       type: object
@@ -966,7 +1530,7 @@ components:
       properties:
         asOf: { type: string, format: date-time }
         data: { $ref: "#/components/schemas/PublicRelationshipGraph" }
-        demoData: { const: true }
+        demoData: { type: boolean }
         propertyId: { type: string, format: uuid }
     OrganizationSearchResponse:
       type: object
@@ -1043,7 +1607,7 @@ components:
         lastReviewedAt: { type: [string, "null"], format: date-time }
         correctionUrl: { type: string }
         asOf: { type: string, format: date-time }
-        demoData: { const: true }
+        demoData: { type: boolean }
     LocalRegisterInput:
       type: object
       additionalProperties: false
@@ -1194,7 +1758,7 @@ components:
       type: object
       required: [data, demoData, propertyId]
       properties:
-        demoData: { const: true }
+        demoData: { type: boolean }
         propertyId: { type: string, format: uuid }
         data:
           type: object

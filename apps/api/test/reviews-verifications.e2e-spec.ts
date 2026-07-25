@@ -19,6 +19,11 @@ const unitId = "30000000-0000-4000-8000-000000000001";
 const managerId = "90000000-0000-4000-8000-000000000003";
 const createdUserIds: string[] = [];
 const createdReviewIds: string[] = [];
+const runId = randomUUID();
+
+function testEmail(label: string) {
+  return `${label}.${runId}@example.invalid`;
+}
 
 function cookie(response: request.Response) {
   const header = response.headers["set-cookie"];
@@ -150,17 +155,17 @@ describe("private tenant experiences and tenancy verification", () => {
     await app.init();
     owner = await register(
       app,
-      "review-owner@example.invalid",
+      testEmail("review-owner"),
       "Fictional Review Owner"
     );
     other = await register(
       app,
-      "review-other@example.invalid",
+      testEmail("review-other"),
       "Fictional Other User"
     );
     moderator = await register(
       app,
-      "review-moderator@example.invalid",
+      testEmail("review-moderator"),
       "Fictional Moderator"
     );
     await prisma.user.update({
@@ -558,7 +563,7 @@ describe("private tenant experiences and tenancy verification", () => {
 
     const deletionUser = await register(
       app,
-      "verification-delete@example.invalid",
+      testEmail("verification-delete"),
       "Fictional Deletion User"
     );
     const deletionReview = await createAndSubmit(app, deletionUser.cookie);
@@ -598,3 +603,4 @@ describe("private tenant experiences and tenancy verification", () => {
     });
   });
 });
+import { randomUUID } from "node:crypto";

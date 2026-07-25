@@ -142,37 +142,37 @@ These rules apply across every task:
 
 ## 5. Build sequence
 
-| ID  | Task                                                      | Depends on              | Status    |
-| --- | --------------------------------------------------------- | ----------------------- | --------- |
-| T00 | Lock initial product and engineering decisions            | None                    | COMPLETE  |
-| T01 | Bootstrap the monorepo and local platform                 | T00                     | COMPLETE  |
-| T02 | Build the fictional static report prototype               | T01                     | COMPLETE  |
-| T03 | Incorporate prototype usability findings                  | T02                     | BLOCKED   |
-| T04 | Implement core property and unit data model               | T03                     | COMPLETE  |
-| T05 | Implement seeded property APIs                            | T04                     | COMPLETE  |
-| T06 | Implement address search and autocomplete                 | T05                     | COMPLETE  |
-| T07 | Implement the property report shell and decision brief    | T05, T06                | COMPLETE  |
-| T08 | Implement the no-result and research-request flow         | T06                     | COMPLETE  |
-| T09 | Audit Berkeley data sources and republication constraints | T00                     | COMPLETE  |
-| T10 | Build the ingestion and provenance framework              | T04, T09                | COMPLETE  |
-| T11 | Implement official records end to end                     | T07, T10                | COMPLETE  |
-| T12 | Implement rent-regulation information end to end          | T07, T10                | COMPLETE  |
-| T13 | Implement source coverage, freshness, and change history  | T11, T12                | COMPLETE  |
-| T14 | Implement owner and management relationships              | T04, T10                | COMPLETE  |
-| T15 | Implement organization search and public profiles         | T14                     | COMPLETE  |
-| T16 | Implement authentication and user foundations             | T01                     | COMPLETE  |
-| T17 | Implement structured tenant-experience submission         | T07, T16                | COMPLETE  |
-| T18 | Implement private tenancy verification                    | T17                     | COMPLETE  |
-| T19 | Implement moderation and public verified reviews          | T18                     | COMPLETE  |
-| T20 | Implement verified management ratings                     | T15, T19                | COMPLETE  |
-| T21 | Implement corrections, disputes, and audit history        | T13, T15, T19           | READY     |
-| T22 | Implement questions, resources, and mobile tour mode      | T11, T12, T15           | READY     |
-| T23 | Implement save, compare, and share                        | T13, T16, T20           | READY     |
-| T24 | Implement evidence summaries and data confidence          | T13, T20, T21           | NOT READY |
-| T25 | Complete security, privacy, and abuse hardening           | T18, T21, T24           | NOT READY |
-| T26 | Complete accessibility, performance, and observability    | T23, T24, T25           | NOT READY |
-| T27 | Validate and implement paid decision reports              | T23, T24, T25, T26      | NOT READY |
-| T28 | Prepare and validate the pilot release                    | T22, T23, T24, T26, T27 | NOT READY |
+| ID  | Task                                                      | Depends on              | Status   |
+| --- | --------------------------------------------------------- | ----------------------- | -------- |
+| T00 | Lock initial product and engineering decisions            | None                    | COMPLETE |
+| T01 | Bootstrap the monorepo and local platform                 | T00                     | COMPLETE |
+| T02 | Build the fictional static report prototype               | T01                     | COMPLETE |
+| T03 | Incorporate prototype usability findings                  | T02                     | BLOCKED  |
+| T04 | Implement core property and unit data model               | T03                     | COMPLETE |
+| T05 | Implement seeded property APIs                            | T04                     | COMPLETE |
+| T06 | Implement address search and autocomplete                 | T05                     | COMPLETE |
+| T07 | Implement the property report shell and decision brief    | T05, T06                | COMPLETE |
+| T08 | Implement the no-result and research-request flow         | T06                     | COMPLETE |
+| T09 | Audit Berkeley data sources and republication constraints | T00                     | COMPLETE |
+| T10 | Build the ingestion and provenance framework              | T04, T09                | COMPLETE |
+| T11 | Implement official records end to end                     | T07, T10                | COMPLETE |
+| T12 | Implement rent-regulation information end to end          | T07, T10                | COMPLETE |
+| T13 | Implement source coverage, freshness, and change history  | T11, T12                | COMPLETE |
+| T14 | Implement owner and management relationships              | T04, T10                | COMPLETE |
+| T15 | Implement organization search and public profiles         | T14                     | COMPLETE |
+| T16 | Implement authentication and user foundations             | T01                     | COMPLETE |
+| T17 | Implement structured tenant-experience submission         | T07, T16                | COMPLETE |
+| T18 | Implement private tenancy verification                    | T17                     | COMPLETE |
+| T19 | Implement moderation and public verified reviews          | T18                     | COMPLETE |
+| T20 | Implement verified management ratings                     | T15, T19                | COMPLETE |
+| T21 | Implement corrections, disputes, and audit history        | T13, T15, T19           | COMPLETE |
+| T22 | Implement questions, resources, and mobile tour mode      | T11, T12, T15           | COMPLETE |
+| T23 | Implement save, compare, and share                        | T13, T16, T20           | COMPLETE |
+| T24 | Implement evidence summaries and data confidence          | T13, T20, T21           | COMPLETE |
+| T25 | Complete security, privacy, and abuse hardening           | T18, T21, T24           | COMPLETE |
+| T26 | Complete accessibility, performance, and observability    | T23, T24, T25           | COMPLETE |
+| T27 | Validate and implement paid decision reports              | T23, T24, T25, T26      | BLOCKED  |
+| T28 | Prepare and validate the pilot release                    | T22, T23, T24, T26, T27 | BLOCKED  |
 
 `T09` can be worked on after `T00` while early UI tasks are underway, but only
 one task should be active in this repository at a time unless the user
@@ -1161,6 +1161,31 @@ complainant's disagreement.
 - Authorization and conflict-of-interest rules are enforced.
 - Tests cover every request type, outcome, visibility state, and audit event.
 
+**Completion evidence (2026-07-23):**
+
+- Added exact-target correction requests for field corrections, resolution
+  evidence, entity links, review disputes, and profile claims, with private
+  evidence, submitter supplements, administrator review, request-more-info,
+  accepted/partial/rejected outcomes, and conflict-of-interest checks.
+- Source-backed facts are never rewritten by a correction decision. Accepted
+  changes create a public, append-only material-change overlay; reviewed entity
+  links also create relationship and audit events. Database triggers make
+  resolutions, evidence-access events, moderation events, and audit logs
+  append-only.
+- Public property, organization, and review payloads expose only under-review
+  state, nonsensitive material-change history, and approved owner responses.
+  Evidence content/storage metadata, submitter and reviewer identity, and
+  tenancy-verification details remain private.
+- Verified organization claims gate profile claims and owner responses.
+  Responses use the shared review-safety checks, conflict rules, moderation,
+  redaction, removal, one-response-per-review constraints, and reviewer
+  notices; they never modify the review or its rating.
+- Seven API integration tests cover every request type and decision outcome,
+  private evidence access, visibility, conflicts, append-only enforcement,
+  reviewer privacy, claim verification, owner-response moderation, and public
+  history. Component tests cover the correction form, labels, history, and
+  response presentation. See `docs/corrections-and-guidance.md`.
+
 **Copy/paste prompt:**
 
 > Implement Task T21 from `tasks.md`. Build the complete, auditable correction,
@@ -1195,6 +1220,30 @@ lease analysis.
 - Private tour notes are never included in public/share payloads.
 - Rule, content, accessibility, and privacy tests pass.
 
+**Completion evidence (2026-07-23):**
+
+- Added versioned deterministic question rules for active, resolved, and
+  unknown official records; missing/non-full rent coverage and current-rent
+  fields; missing confirmed management; and unavailable source coverage.
+  Every result includes its precise field/record/source/value trigger.
+- Each question follows the required plain-language structure: what the
+  evidence says, what it may mean, what it does not prove, and how to verify.
+  Rules produce investigation prompts and no legal conclusion.
+- Added a centrally managed directory with distinct emergency/official/help
+  labels, review timestamps, public links, and administrator create/update
+  controls. Seed links were reviewed against current official organization
+  pages; production owners must maintain their freshness.
+- Added authenticated property/unit-scoped mobile tour checklists with seven
+  accessible template items and private owner-only notes. Public report,
+  correction, review, and share-safe contracts never query or serialize tour
+  notes.
+- Seven API integration tests exercise every question trigger, resource
+  maintenance/labels, authorization, checklist isolation, and private-note
+  exclusion. Web tests cover explanation content, trigger attribution,
+  accessible controls, resources, and mobile checklist behavior. The complete
+  repository check and production builds pass. See
+  `docs/corrections-and-guidance.md`.
+
 **Copy/paste prompt:**
 
 > Implement Task T22 from `tasks.md`. Add deterministic evidence-linked
@@ -1228,6 +1277,28 @@ hunting.
 - Shared snapshots do not silently change.
 - Revocation and expiration behavior follow T00 or a new decision record.
 - Save/compare/share authorization, privacy, snapshot, and change tests pass.
+
+**Completion evidence (2026-07-24):**
+
+- Added authenticated, exact building/unit-scoped saves with shortlist state
+  and private asking rent, application deadline, listing URL, tour date, and
+  notes. Account export includes the owner's private records, while account
+  deletion removes them and invalidates owned shares.
+- Comparison accepts exactly two or three distinct owned saves and preserves
+  private hunt details, exact scope, provenance, source freshness, coverage,
+  evidence summary, and data confidence for each property.
+- Public links are 256-bit bearer tokens whose hashes alone are stored. They
+  serialize a frozen public-only report snapshot with an `as of` date,
+  expiration, and a current-public-content fingerprint used solely for the
+  changed-since-snapshot notice. Private save fields never enter the share
+  request or snapshot.
+- ADR 0011 records a provisional 30-day default and 90-day maximum expiration,
+  final owner revocation, deletion behavior, identical unavailable responses,
+  token handling, and immutable snapshot semantics.
+- Six API integration tests cover authorization, exact scope, compare limits,
+  token privacy, stability, change detection, expiration, revocation,
+  immutability, export, and deletion. Component tests cover private save versus
+  share serialization. See `docs/save-share-and-evidence-methodology.md`.
 
 **Copy/paste prompt:**
 
@@ -1264,6 +1335,29 @@ machine-learned legal conclusions.
 - Rules are versioned and historical snapshots remain interpretable.
 - Boundary, missing-source, stale-source, single-review, and recalculation tests
   pass.
+
+**Completion evidence (2026-07-24):**
+
+- Added immutable, versioned `EvidenceSummarySnapshot` persistence with rule
+  version, `as of` date, canonical input fingerprint, visible component JSON,
+  methodology, exact property/unit scope, and interpretable history.
+- Rule version `2026-07-24.1` counts current official signals and distinct
+  concern-bearing tenant reviews without treating multiple events in one
+  review as independent signals. Missing or stale evidence never improves the
+  label.
+- Data confidence is a separate output built from visible source coverage,
+  freshness, relationship certainty, and sample-size components. Evidence and
+  confidence can move independently; no combined score, safety score, or rank
+  is stored or displayed.
+- Report, comparison, and shared-report UI show meanings, component counts,
+  36-month official and 24-month tenant windows, sample sizes, source
+  coverage/freshness, rule version, and methodology. The methodology page
+  includes worked fictional boundary and missing-data examples.
+- Four pure rule tests cover independence, a single review, stale inputs, and
+  reproducibility. Six API integration tests additionally cover exact unit
+  scope, identical-input reuse, recalculation history, and database
+  immutability; component tests verify visible methodology and the absence of
+  a score. See `docs/save-share-and-evidence-methodology.md`.
 
 **Copy/paste prompt:**
 
@@ -1303,6 +1397,29 @@ certification.
 - Retention and account deletion are exercised end to end.
 - Threat model and remaining accepted risks are documented.
 
+**Completion evidence (2026-07-24):**
+
+- Added a documented threat model, data-flow and trust-boundary inventory,
+  authorization matrix, sensitive-data review, production configuration
+  checks, backup expectations, and explicit accepted-risk/release-block list
+  in `docs/security-privacy-audit.md`. No certification or legal approval is
+  claimed.
+- Added exact-origin unsafe-request protection; category-based abuse limits;
+  privacy-preserving request IDs, security headers, no-store handling, bounded
+  proxy/body settings, and administrator-only aggregate operational metrics.
+- Correction evidence now has a malware-scan gate, private access audit,
+  immediate reject deletion, and constrained 30-day retention. Account export,
+  deletion, scheduled retention, and verification/correction object cleanup
+  are tested end to end.
+- Regression tests cover cross-site writes, authorization, injection-shaped
+  input, bearer-link probing, scan/access boundaries, sensitive metric
+  exclusion, retention, export, deletion, readiness failure, and production
+  environment validation.
+- The frozen-lockfile/offline dependency review found no Git/URL production
+  dependencies and only explicitly permitted build scripts. A current external
+  advisory scan was not authorized in this environment, so no clean advisory
+  result is claimed; an approved scan remains a release block.
+
 **Copy/paste prompt:**
 
 > Implement Task T25 from `tasks.md`. Perform the cross-cutting threat,
@@ -1337,6 +1454,27 @@ certification.
 - Agreed performance budgets are documented and met for seeded pilot data.
 - Logs and analytics contain no sensitive review/verification content.
 - Alerts and runbook cover API, database, ingestion, storage, and job failure.
+
+**Completion evidence (2026-07-24):**
+
+- Added skip navigation, semantic main targeting, keyboard-visible two-color
+  focus treatment, 44px action targets, reduced-motion support, page
+  descriptions, and automated layout/header regression coverage. Cal Berkeley
+  theme contrast pairs measure from 7.28:1 to 17.81:1.
+- Added enforceable production budgets of 360 KiB gzip browser JavaScript,
+  20 KiB gzip CSS, and 250 KiB per public asset. The verified build measured
+  361,398 bytes, 10,036 bytes, and 200,606 bytes respectively.
+- Seeded p95 checks cover property detail, search, and readiness; hot-path index
+  assertions cover search, reviews, sharing, evidence retention, source
+  records, corrections, and unmatched requests.
+- Added liveness and dependency-aware readiness endpoints; aggregate request,
+  latency, error, abuse, ingestion, storage, and retention health; allowlisted
+  product events; structured content-free logs; alert thresholds; and
+  API/database/ingestion/storage/retention/abuse runbooks in
+  `docs/pilot-operations.md`.
+- Automated semantics and contrast checks pass. Manual VoiceOver/NVDA,
+  keyboard-only full-flow, 200% zoom, and real-device performance validation
+  remain T28 release work; no accessibility certification is claimed.
 
 **Copy/paste prompt:**
 
@@ -1398,6 +1536,37 @@ selling user data, and lease-review monetization.
   eligibility, entitlement expiry, snapshot access, deletion of private notes,
   and authorization.
 
+**Blocking evidence and preparation (2026-07-24):**
+
+- Repository and research-material review found zero completed monetization
+  interviews, offer-comparison sessions, refundable reservations, purchases,
+  or accepted price/entitlement decisions. The `$9` single report and `$24`
+  pass remain hypotheses, so payment code was deliberately not added.
+- `docs/monetization-validation.md` preregisters the free and paid mock offers,
+  representative 10–20 participant plan, privacy-minimized session protocol,
+  `$7/$9/$12` and `$19/$24/$29` price-comprehension cards, evidence ledger, and
+  an explicit ADR gate requiring real reservation/purchase evidence.
+- Added research-only offer cards, a restricted-workspace session template, a
+  product-decision template, and a governed empty evidence ledger. The verifier
+  derives counts from the ledger and rejects unknown/free-text fields rather
+  than trusting manually asserted totals.
+- `config/pilot-release.json` keeps `paymentsEnabled: false` and
+  `mode: FREE_ONLY`. The verifier fails closed if payments are enabled without
+  completed research, transaction/reservation evidence, and an explicit
+  product decision, or if public evidence, corrections, or tenant resources
+  cease to be free.
+- Ten tests reject unapproved payments/data, unsafe research or source fields,
+  out-of-scope/unapproved properties, landlord
+  influence, personalized pricing, recurring renewal, data sales, and false
+  launch-ready declarations while proving properly coded future research and
+  source/property approvals can pass their safety gates. No
+  checkout, webhook, purchase, entitlement, refund, sponsored-credit, card
+  handling, or monetization analytics flow was created.
+- To unblock: complete consented research with representative Berkeley
+  students, record real refundable reservation or purchase evidence, and have
+  Product, Privacy, and Trust accept the price/offer/eligibility/refund ADR.
+  Only a later T27 implementation may then add the payment safety matrix.
+
 **Copy/paste prompt:**
 
 > Implement Task T27 from `tasks.md`. Start by validating the one-time Rental
@@ -1445,6 +1614,170 @@ and guaranteed risk/safety claims.
   complete; the pilot may remain free if monetization is deferred.
 - Pilot scope, support owner, success metrics, and stop conditions are written.
 
+**Blocking evidence and preparation (2026-07-24):**
+
+- Added `docs/pilot-release-readiness.md` with the exact Berkeley geography,
+  MVP evidence map, data-quality/source gate, production/migration checklist,
+  draft-policy approval matrix, smoke and rollback procedures,
+  moderation/incident staffing, privacy-safe feedback plan, success criteria,
+  and stop conditions.
+- Added human-approval, data-quality sample, smoke-run, and rollback-exercise
+  record templates. Empty records never count as approval or an exercise.
+- Replaced editable human-approval booleans with a versioned seven-role review
+  packet bound to the SHA-256 digest of every assigned policy, data, security,
+  and operations artifact. The verifier rejects changed/missing artifacts,
+  role reassignment, unknown or identity fields, malformed decisions,
+  condition-bearing approvals, and Data Steward approval before the independent
+  full-cohort review. All six decisions remain honestly `PENDING`; named/signed
+  records must remain in the restricted decision workspace. Product launch/MVP
+  approval is separate from the already accepted ten-property scope.
+- Replaced editable production-readiness booleans with a twelve-control evidence
+  packet bound to the exact pilot-data and complete migration fingerprints. Any
+  executed control requires a production deployment ID, release commit,
+  application-build digest, privacy-minimized operator, role-correct independent
+  reviewer, and hashed restricted run record. Missing/tampered controls,
+  stale targets, same-person review, failed runs without governed issues, and
+  passed runs with unresolved issues fail closed. The controls explicitly
+  include migration, moderation, incident, feedback/analytics, and MVP review
+  alongside the seven deployment controls. All twelve remain
+  honestly `PENDING`.
+- Added a governed pilot-data manifest. Following the Product Owner's explicit
+  2026-07-24 approval, ADR 0012 now limits the invite-only pilot to ten
+  properties and exactly address, APN, historical renter-housing
+  classification, affordable-unit count, and provenance. Counts are derived
+  from exact terms, field, retention, scope, and quality-sample records rather
+  than editable release-summary numbers.
+- Added a deterministic full-cohort Data Steward review packet bound to the
+  canonical pilot-data manifest fingerprint. The release verifier rejects
+  missing/duplicate properties, changed manifest values, wrong source scope,
+  unknown fields, incomplete checks, or an asserted Data Steward approval
+  before every row is independently accepted. The checked-in packet is valid
+  but intentionally `PENDING`; the independent review has not been invented.
+- Added draft Terms, Privacy, Disclaimer, and Review Policy pages with global
+  trust navigation, plus existing Corrections, Methodology, and Resources
+  pages. Every new policy page visibly says human review is outstanding.
+- Added a versioned release manifest and executable verifier. It permits the
+  honest free-only HOLD with the exact approved cohort but rejects unknown
+  property fields, unapproved real data, public access mode, geographic
+  expansion, unvalidated payments, prohibited monetization, and a false READY
+  decision. Twenty-three verifier tests and four policy-page tests pass.
+- A read-only smoke command passed against temporary local production-build
+  servers for liveness, readiness, eight public routes, security headers, and
+  absence of payment calls to action. It does not substitute for the blocked
+  staging/production smoke and authenticated moderator exercises.
+- Rechecked all seven maintained tenant-resource links against their current
+  official/provider pages and updated only their review metadata. This did not
+  ingest or approve any source dataset.
+- Prepared a ten-property real Berkeley candidate cohort from the City's
+  adopted Housing Element renter-housing table and cross-checked every selected
+  address/APN against the City's 2025 Taxable Square Footage dataset. Several
+  rows with inconsistent cross-source addresses were excluded. The resulting
+  cohort is documented with provenance and limitations in
+  `docs/pilot/ten-property-candidate-cohort.md`; it is not in the governed
+  manifest and does not count as human approval.
+- The Product Owner subsequently approved those ten rows for a free,
+  invite-only pilot with the exact five-category allowlist. ADR 0012, the
+  source audit, governed manifest, and cohort sample now record two approved
+  narrow source slices and ten approved properties. A second-person Data
+  Steward sample remains outstanding.
+- Added a strict manifest-only cohort importer; it does not fetch or scrape a
+  live source. It persists exactly ten real property identities and twenty
+  source records, retains no raw payload, leaves all unapproved fields null,
+  and reuses the two completed ingestion runs on rerun.
+- The API and report shell now search and display the ten approved real
+  properties with only address, APN, historical renter-housing
+  classification, affordable-unit count, and two-source provenance. Later
+  evidence domains remain explicit unchecked/non-finding empty states.
+- Contract, database, API, and UI tests prove unknown-field rejection, exact
+  persistence, idempotency, real/demo separation, report/search behavior, and
+  fail-closed removal when either approved source is disabled.
+- The full repository gate passes: formatting, lint, type checks, 215
+  TypeScript tests, 6 Python tests, 23 release-gate tests, production builds,
+  artifact budgets, and the safety-valid HOLD verifier.
+- Added and ran `pnpm db:rehearse-pilot-restore`. It replayed all 22 migrations
+  into an empty disposable database, proved first/second import behavior,
+  streamed a dump, restored it into another empty database, matched the
+  payload digest and exact 10/20/2/2 cohort counts, rejected raw/unapproved or
+  later-domain data, and cleaned up both databases. This is local engineering
+  evidence only; production backup/restore and rollback gates remain false.
+- Ran current lockfile and container advisory scans. Three high transitive
+  Sharp/libvips/PostCSS findings were remediated with narrow patched
+  overrides. A later isolated-package lock refresh exposed one high
+  `brace-expansion` development-tool advisory. The registry's patched 5.0.8
+  major was tested but rejected because current minimatch consumers failed at
+  runtime. The production-only audit, Sharp runtime conversion, and complete
+  repository gate pass; the full audit retains the documented dev-only high
+  finding without suppression. Docker Scout still reports 1
+  critical/17 high findings in the best maintained PostGIS 16/3.5 Alpine
+  candidate (down from 13/124 in the local 16/3.4 image), so no exception or
+  clean-container claim was invented. CI uses the lower-finding candidate and
+  local Postgres is loopback-only, but the production advisory gate remains
+  false pending an actual deployment artifact and Production Security review.
+- Ran a local production-build browser rehearsal of the approved-address
+  autocomplete, keyboard result selection, canonical real report, 640px
+  reflow equivalent, and 390×844 mobile layout. Both constrained layouts had
+  no horizontal overflow and the browser logged no warnings or errors. The
+  run also exposed a building-scope guidance UUID-filter defect; the fix has a
+  regression case, the rebuilt endpoint returns its versioned response, and
+  the complete repository gate passes. This does not flip the
+  manual-accessibility gate because confirmed 200% browser zoom,
+  VoiceOver/NVDA, physical devices, and deployed production remain outstanding.
+- Added an API-wide emergency write freeze and ran
+  `pnpm pilot:rehearse-write-freeze` against a disposable production process.
+  Health, property research, and tenant resources stayed available while
+  research requests, registration, reviews, corrections, and ingestion all
+  failed closed with the documented 503 response. This proves local
+  containment tooling, not production rollback or alert delivery.
+- Added a disabled-by-default, administrator-only operational alert delivery
+  path with a content-free allowlist, stable alert ID, HMAC authentication,
+  bounded retry, and exact acknowledgement. A disposable receiver rehearsal
+  verified signature, retry stability, and acknowledgement after an
+  intentional first-attempt failure. Production provider delivery and named
+  human acknowledgement remain outstanding.
+- Added a production-shaped encrypted filesystem private-object adapter and
+  ran `pnpm pilot:rehearse-private-storage`. The two-start production-process
+  rehearsal proved ciphertext-at-rest, restrictive permissions, persistence,
+  readiness, and deletion with the same disposable directory/key; tests cover
+  tamper/wrong-key failure and traversal rejection. A real durable volume,
+  managed key, encrypted backup, restore, and Production Security/Privacy
+  approval remain outstanding.
+- Added a separate signed, content-free deletion journal and dry-run-by-default
+  restore applier, then ran `pnpm pilot:rehearse-private-restore`. The
+  disposable exercise captured a pre-deletion database/object backup,
+  reproduced the stale restore of one deleted object, rejected a tampered
+  journal without mutation, removed the object and minimized its restored
+  metadata with the authentic journal, and made zero changes on rerun. This is
+  local engineering evidence only; an independently durable production
+  journal, managed keys, encrypted production backups, approved RPO/RTO, and a
+  deployed operator exercise remain outstanding.
+- Added and ran `pnpm pilot:rehearse-rollback`. A disposable
+  production-configured candidate retained liveness/private-storage health but
+  failed database readiness, all writes remained frozen, and restarting the
+  unchanged hashed known-good bundle/config restored readiness and two public
+  reads. Isolated packaging exposed an undeclared direct API `zod` dependency;
+  declaring it removed the ancestor-module dependency. This is not a real
+  code-version, routing, credential, database, alert, or production-platform
+  rollback, so the production control remains `PENDING`.
+- Added and ran `pnpm pilot:rehearse-smoke`. A guarded disposable database,
+  exact approved cohort, fictional workflow fixtures, encrypted temporary
+  storage, and production API/web builds passed public report,
+  no-result/deduplication/no-auto-publication, free-only policy,
+  authentication, real-property save/compare/share/revoke, correction,
+  private review, moderation, aggregate metrics, retention, and logout checks.
+  The exercise found and drove regression-tested fixes for an obsolete
+  fictional-only save/share gate and strict moderation-queue serialization.
+  It did not use the deployed HTTPS release or named operators, so the
+  production smoke control remains `PENDING`.
+- Launch remains blocked by independent Data Steward sampling, seven
+  human/support approvals, and twelve deployed/operational controls covering
+  storage, restore, migration, smoke, rollback, moderation, incident,
+  feedback/MVP review, advisory, accessibility, and alert delivery. T27
+  remains unvalidated, so the cohort is explicitly free-only rather than
+  blocked on payments.
+- `pnpm verify:pilot-release:require-ready` is expected to fail until those
+  gates are resolved. No live source was scraped or queried by the importer,
+  no geography or scope was expanded, and no launch approval is claimed.
+
 **Copy/paste prompt:**
 
 > Implement Task T28 from `tasks.md`. Prepare the limited pilot using only
@@ -1462,25 +1795,33 @@ and guaranteed risk/safety claims.
 Add one row when a task is completed or blocked. Keep entries concise and link
 to detailed documents when useful.
 
-| Task | Date       | Result                                                                                                                                                                                                                                                                   | Verification                                                                                                                                                                                                                                                               | Decisions / follow-up                                                                                                                                                                                                                                                                                                                                  |
-| ---- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| T00  | 2026-07-23 | Complete: 10 indexed ADRs covering product, trust, privacy, freshness, data rights, safety language, architecture, and shared vocabulary                                                                                                                                 | Read the complete product spec and inspirations; structural audit verified 10/10 ADRs contain status, owner, decision date, review trigger, context, decision, and consequences; decision index maps every pre-build question; no application code scaffolded              | ADRs 0003–0008 are explicitly provisional pending their named data, legal, privacy, security, moderation, or user-research review. T01 and T09 dependencies are satisfied, but their statuses remain unchanged per the T00-only instruction.                                                                                                           |
-| T01  | 2026-07-23 | Complete: pnpm/Turbo monorepo with Next.js web, NestJS API, shared TypeScript packages, Prisma, Python ingestion workspace, PostGIS Compose service, environment validation, test tooling, CI, and setup documentation                                                   | `pnpm db:generate`, `pnpm db:validate`, `pnpm db:check` against the healthy local PostGIS container, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` pass; Prisma schema contains no product models                                      | Next build uses webpack because Turbopack's CSS worker cannot bind its local IPC port in the managed sandbox. The user-authorized sequential workflow proceeded to T02 only after these checks passed.                                                                                                                                                 |
-| T02  | 2026-07-23 | Complete: responsive fictional homepage/report prototype with two units, decision brief, evidence/status separation, official records, verified experiences, manager and possible-owner relationships, source coverage, correction notice, and tour checklist            | `pnpm check` passes; component tests verify critical evidence labels and unit-scoped switching; browser checks at 390×844 and 1440×1000 verified no mobile overflow, named controls, stable building facts after switching, and no console errors                          | All names, addresses, records, sources, and experiences are conspicuously fictional. No backend calls, auth, uploads, real claims, or scoring were added. T03 is now ready for real usability findings; do not invent study results.                                                                                                                   |
-| T03  | 2026-07-23 | Blocked after preparing the moderated test script, anonymized session-notes template, P01–P05 placeholder files, safe note-handling instructions, synthesis criteria, and finding-to-change report                                                                       | Repository-wide filename and content search found no completed session notes; materials cover provenance, scope, status, data confidence, missing-data interpretation, and next actions for 5–10 Berkeley renters                                                          | To unblock: run at least five actual sessions, replace `docs/usability/sessions/P01.md` through at least `P05.md` with anonymized completed notes, confirm prohibited sensitive details are absent, and ask Codex to resume T03. T04 proceeded under the user-authorized exception; T03 remains blocked before any research-backed prototype revision. |
-| T04  | 2026-07-23 | Complete: core Property, AddressAlias, and Unit models; PostGIS-backed location data; two migrations; shared validation and scope types; and conspicuously fictional, directly insertable test factories                                                                 | `pnpm check`, Prisma generation/validation/status, and a clean-database migration proof pass; integration tests cover canonical and alias identity conflicts, unit uniqueness, normalized fields, scope, alias supersession, PostGIS coordinates, and cascades             | T03 findings were not synthesized. The user explicitly authorized this dependency exception and will complete the placeholders later. T05 and T06 subsequently completed; official records, ownership/management, reviews, and rent-regulation models remain deferred.                                                                                 |
-| T05  | 2026-07-23 | Complete: repeatable stable-ID seed for five conspicuously fictional Berkeley properties, five aliases, and eight units; curated unit-aware property detail/basic-search contracts; validation and OpenAPI documentation                                                 | Seed ran twice without duplicates; clean-database proof found 5 properties, 5 aliases, and 8 units; API integration tests cover exact lookup, units/scopes, raw-field exclusion, invalid UUID, not found, query validation, and demo labels                                | Only public basic property/unit facts are exposed. Search ranking, aliases, typo handling, and unmatched logging were completed in T06; official records, report evidence, organizations, reviews, authentication, and real ingestion remain deferred.                                                                                                 |
-| T06  | 2026-07-23 | Complete: `pg_trgm` ranked canonical/alias search with suffix, case, typo, ambiguity, and unit handling; privacy-minimized unmatched aggregation; accessible debounced autocomplete and canonical property navigation                                                    | API matrix passes exact, Avenue/Ave alias, case, misspelling, unit, ambiguous, and no-result cases; web tests verify debounce, loading/error/empty/close-match states, ARIA live/combobox semantics, Escape/arrows/Enter, and unit-aware routing; production build passes  | Unmatched logs contain only normalized query, aggregate count, and timestamps—no user/session/IP/user-agent fields. The no-result research/request workflow was not added. T07 and T08 are READY; choose one as the next single active task.                                                                                                           |
-| T07  | 2026-07-23 | Complete: API-backed property report with canonical address header, building/unit selector, four-part decision brief, basic-fact provenance/freshness, and explicit empty shells for every later evidence domain                                                         | Web tests cover loading, property facts, null fields, selected/unknown unit isolation, not found, API failure, and retry; accessible report landmarks and pressed-state controls render; `pnpm check` and production build pass                                            | Only the curated fictional property/unit contract is used. Rent, official records, reviews, ownership/management, and source coverage remain unavailable/not yet checked; the report never converts missing evidence into “no issues.”                                                                                                                 |
-| T08  | 2026-07-23 | Complete: full no-result state with address confirmation, anonymous normalized request queue, atomic duplicate consolidation, official-resource links, universal checklist, validation, and volatile per-client throttling                                               | API tests cover create, duplicate, invalid/out-of-area, no Property creation, identity-free queue columns, and HTTP 429; web tests cover confirmation, official links, checklist, success, validation, and throttled states; migration/status/schema and `pnpm check` pass | Requests never auto-publish a property or trigger external research. Durable storage contains address, status, aggregate count, and timestamps only; no requester identity. The volatile limiter avoids identity persistence but multi-instance/adversarial hardening remains for T25.                                                                 |
-| T09  | 2026-07-23 | Complete: official-source audit covers Rent Board, City open data, permits, housing/fire records, Alameda parcel data, California business records, and organization sites, with access, terms, fields, freshness, corrections, retention, and republication constraints | Reviewed current official/primary documentation linked in `docs/data-sources.md`; every candidate has an explicit status and unresolved question set; no endpoint, scrape, bulk download, or ingestion was performed                                                       | No real source is approved. Conditional first recommendation is City Taxable Square Footage via its documented API after written resolution of dataset-license, access-rate, field-republication, cadence/correction, and raw-retention questions.                                                                                                     |
-| T10  | 2026-07-23 | Complete: provenance persistence, versioned Python adapter contract, authenticated fictional-only ingestion boundary, canonical idempotency, dry-run preview, bounded retries, structured errors/metrics, and synthetic adapter                                          | Five migrations are current; API tests prove same-job rerun, unchanged rerun, update, malformed partial success, terminal failure, provenance, auth, real-source rejection, and zero-mutation dry-run; six Python contract/retry/sink tests and full `pnpm check` pass     | No real adapter or official record was connected. Raw JSON retention is enabled only for the synthetic fixture; all future real integrations remain disabled behind T09 field/access approval and a new source-specific boundary.                                                                                                                      |
-| T11  | 2026-07-23 | Complete: fictional OfficialRecord persistence and provenance, exact active/resolved/unknown status contract, severity and property/unit scope, idempotent fixture import, grouped API, historical timeline, source links, and freshness treatment                       | Fixture importer run twice without duplicates; API tests cover all statuses, missing dates, grouping, timeline, scope, source/retrieval metadata, and retained resolved history; UI tests and browser inspection verify exact labels and no inferred status                | All records are conspicuously synthetic and linked to fictional DataSource/IngestionRun provenance. No real official source, combined score, or clean-history inference was added.                                                                                                                                                                     |
-| T12  | 2026-07-23 | Complete: fictional unit-scoped RentRecord persistence/API/UI with four coverage values, five explicit field states, source/freshness metadata, required legal-scope disclaimer, and official Rent Board verification link                                               | Database and Zod checks enforce money/date state consistency and nonnegative money; API/UI tests prove different coverage and fields for two units, building/unknown-unit isolation, explicit blank/unavailable/not-applicable/unknown rendering, and source metadata      | No Rent Board automation, lease analysis, legal-rent conclusion, or negative inference from blanks was added. The report distinguishes what the fictional source says, may mean, does not prove, and where users should verify.                                                                                                                        |
-| T17  | 2026-07-23 | Complete: private property-linked Review/ReviewDetail persistence and authenticated three-step draft/edit/submit flow with explicit unit, building, or reviewed management scope and event-oriented structured answers                                                   | Contract/API/UI tests cover all scopes, tenancy rules, invalid unit/entity context, stale revisions, recovery, preserved validation input, private submission, immutable submitted state, authorization, and no ratings/publication; full `pnpm check` passes              | Submitted experiences stop at private `PENDING_VERIFICATION`. No public review endpoint, upload model in the T17 boundary, aggregate, rating, owner response, or moderation decision was added.                                                                                                                                                        |
-| T18  | 2026-07-23 | Complete: private verification metadata, encrypted development storage abstraction, hashed one-time upload grants, validation, redaction guidance, scan states, least-privilege access, audit, and automatic minimized deletion                                          | Eleven security/retention API tests cover anti-enumeration, role access, type/size/magic bytes, grant reuse, scan gating/rejection, content-free audit/export, 30/90-day constraints, idempotent retention, and account deletion; 12 migrations and full `pnpm check` pass | ADR 0004 remains provisional. Process-local storage is forbidden in production; a reviewed encrypted provider and legal/security approval remain required. No public URL, parsing/extraction, analytics, tenancy decision, or document reuse was added.                                                                                                |
-| T19  | 2026-07-23 | Complete: two-gate verified moderation workflow, safety escalation/redaction, anonymous privacy-minimized publication snapshots, public property/organization review UI/API, reporting, removal, and append-only audit history                                           | API/UI tests cover authorization, verification gate, moderation gate, PII, serious claims, escalation, approval, rejection, reporting, hidden unit, coarsened dates, removal, and public payload exclusions; migration constraints and full checks pass                    | ADR 0008 remains provisional; public launch requires legal and Trust Operations approval. Tenancy verification is never presented as verification of each allegation. No owner responses or rating aggregate was introduced within the T19 layer.                                                                                                      |
-| T20  | 2026-07-23 | Complete: eight property/tenancy-linked management dimensions and transparent organization aggregates with confirmed relationship-period eligibility, sample suppression, distributions, property coverage, recency, date range, exclusions, and underlying reviews      | API tests cover eligibility, relationship-date changes, minimum threshold, reproducibility, removal, recency, and multiple properties; UI tests cover limited-data suppression and dimension context; schema triggers reject unscoped ratings and full checks pass         | T00 omitted the numeric minimum that T20 referenced. The provisional configurable default is 3 (allowed 3–20); averages/distributions stay suppressed below it pending privacy/statistical/legal review. No opaque score, ranking, paid placement, or context-free rating exists.                                                                      |
+| Task | Date       | Result                                                                                                                                                                                                                                                                               | Verification                                                                                                                                                                                                                                                                                                                                                                                                                                           | Decisions / follow-up                                                                                                                                                                                                                                                                                                                                                        |
+| ---- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T00  | 2026-07-23 | Complete: 10 indexed ADRs covering product, trust, privacy, freshness, data rights, safety language, architecture, and shared vocabulary                                                                                                                                             | Read the complete product spec and inspirations; structural audit verified 10/10 ADRs contain status, owner, decision date, review trigger, context, decision, and consequences; decision index maps every pre-build question; no application code scaffolded                                                                                                                                                                                          | ADRs 0003–0008 are explicitly provisional pending their named data, legal, privacy, security, moderation, or user-research review. T01 and T09 dependencies are satisfied, but their statuses remain unchanged per the T00-only instruction.                                                                                                                                 |
+| T01  | 2026-07-23 | Complete: pnpm/Turbo monorepo with Next.js web, NestJS API, shared TypeScript packages, Prisma, Python ingestion workspace, PostGIS Compose service, environment validation, test tooling, CI, and setup documentation                                                               | `pnpm db:generate`, `pnpm db:validate`, `pnpm db:check` against the healthy local PostGIS container, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` pass; Prisma schema contains no product models                                                                                                                                                                                                                  | Next build uses webpack because Turbopack's CSS worker cannot bind its local IPC port in the managed sandbox. The user-authorized sequential workflow proceeded to T02 only after these checks passed.                                                                                                                                                                       |
+| T02  | 2026-07-23 | Complete: responsive fictional homepage/report prototype with two units, decision brief, evidence/status separation, official records, verified experiences, manager and possible-owner relationships, source coverage, correction notice, and tour checklist                        | `pnpm check` passes; component tests verify critical evidence labels and unit-scoped switching; browser checks at 390×844 and 1440×1000 verified no mobile overflow, named controls, stable building facts after switching, and no console errors                                                                                                                                                                                                      | All names, addresses, records, sources, and experiences are conspicuously fictional. No backend calls, auth, uploads, real claims, or scoring were added. T03 is now ready for real usability findings; do not invent study results.                                                                                                                                         |
+| T03  | 2026-07-23 | Blocked after preparing the moderated test script, anonymized session-notes template, P01–P05 placeholder files, safe note-handling instructions, synthesis criteria, and finding-to-change report                                                                                   | Repository-wide filename and content search found no completed session notes; materials cover provenance, scope, status, data confidence, missing-data interpretation, and next actions for 5–10 Berkeley renters                                                                                                                                                                                                                                      | To unblock: run at least five actual sessions, replace `docs/usability/sessions/P01.md` through at least `P05.md` with anonymized completed notes, confirm prohibited sensitive details are absent, and ask Codex to resume T03. T04 proceeded under the user-authorized exception; T03 remains blocked before any research-backed prototype revision.                       |
+| T04  | 2026-07-23 | Complete: core Property, AddressAlias, and Unit models; PostGIS-backed location data; two migrations; shared validation and scope types; and conspicuously fictional, directly insertable test factories                                                                             | `pnpm check`, Prisma generation/validation/status, and a clean-database migration proof pass; integration tests cover canonical and alias identity conflicts, unit uniqueness, normalized fields, scope, alias supersession, PostGIS coordinates, and cascades                                                                                                                                                                                         | T03 findings were not synthesized. The user explicitly authorized this dependency exception and will complete the placeholders later. T05 and T06 subsequently completed; official records, ownership/management, reviews, and rent-regulation models remain deferred.                                                                                                       |
+| T05  | 2026-07-23 | Complete: repeatable stable-ID seed for five conspicuously fictional Berkeley properties, five aliases, and eight units; curated unit-aware property detail/basic-search contracts; validation and OpenAPI documentation                                                             | Seed ran twice without duplicates; clean-database proof found 5 properties, 5 aliases, and 8 units; API integration tests cover exact lookup, units/scopes, raw-field exclusion, invalid UUID, not found, query validation, and demo labels                                                                                                                                                                                                            | Only public basic property/unit facts are exposed. Search ranking, aliases, typo handling, and unmatched logging were completed in T06; official records, report evidence, organizations, reviews, authentication, and real ingestion remain deferred.                                                                                                                       |
+| T06  | 2026-07-23 | Complete: `pg_trgm` ranked canonical/alias search with suffix, case, typo, ambiguity, and unit handling; privacy-minimized unmatched aggregation; accessible debounced autocomplete and canonical property navigation                                                                | API matrix passes exact, Avenue/Ave alias, case, misspelling, unit, ambiguous, and no-result cases; web tests verify debounce, loading/error/empty/close-match states, ARIA live/combobox semantics, Escape/arrows/Enter, and unit-aware routing; production build passes                                                                                                                                                                              | Unmatched logs contain only normalized query, aggregate count, and timestamps—no user/session/IP/user-agent fields. The no-result research/request workflow was not added. T07 and T08 are READY; choose one as the next single active task.                                                                                                                                 |
+| T07  | 2026-07-23 | Complete: API-backed property report with canonical address header, building/unit selector, four-part decision brief, basic-fact provenance/freshness, and explicit empty shells for every later evidence domain                                                                     | Web tests cover loading, property facts, null fields, selected/unknown unit isolation, not found, API failure, and retry; accessible report landmarks and pressed-state controls render; `pnpm check` and production build pass                                                                                                                                                                                                                        | Only the curated fictional property/unit contract is used. Rent, official records, reviews, ownership/management, and source coverage remain unavailable/not yet checked; the report never converts missing evidence into “no issues.”                                                                                                                                       |
+| T08  | 2026-07-23 | Complete: full no-result state with address confirmation, anonymous normalized request queue, atomic duplicate consolidation, official-resource links, universal checklist, validation, and volatile per-client throttling                                                           | API tests cover create, duplicate, invalid/out-of-area, no Property creation, identity-free queue columns, and HTTP 429; web tests cover confirmation, official links, checklist, success, validation, and throttled states; migration/status/schema and `pnpm check` pass                                                                                                                                                                             | Requests never auto-publish a property or trigger external research. Durable storage contains address, status, aggregate count, and timestamps only; no requester identity. The volatile limiter avoids identity persistence but multi-instance/adversarial hardening remains for T25.                                                                                       |
+| T09  | 2026-07-23 | Complete: official-source audit covers Rent Board, City open data, permits, housing/fire records, Alameda parcel data, California business records, and organization sites, with access, terms, fields, freshness, corrections, retention, and republication constraints             | Reviewed current official/primary documentation linked in `docs/data-sources.md`; every candidate has an explicit status and unresolved question set; no endpoint, scrape, bulk download, or ingestion was performed                                                                                                                                                                                                                                   | No real source is approved. Conditional first recommendation is City Taxable Square Footage via its documented API after written resolution of dataset-license, access-rate, field-republication, cadence/correction, and raw-retention questions.                                                                                                                           |
+| T10  | 2026-07-23 | Complete: provenance persistence, versioned Python adapter contract, authenticated fictional-only ingestion boundary, canonical idempotency, dry-run preview, bounded retries, structured errors/metrics, and synthetic adapter                                                      | Five migrations are current; API tests prove same-job rerun, unchanged rerun, update, malformed partial success, terminal failure, provenance, auth, real-source rejection, and zero-mutation dry-run; six Python contract/retry/sink tests and full `pnpm check` pass                                                                                                                                                                                 | No real adapter or official record was connected. Raw JSON retention is enabled only for the synthetic fixture; all future real integrations remain disabled behind T09 field/access approval and a new source-specific boundary.                                                                                                                                            |
+| T11  | 2026-07-23 | Complete: fictional OfficialRecord persistence and provenance, exact active/resolved/unknown status contract, severity and property/unit scope, idempotent fixture import, grouped API, historical timeline, source links, and freshness treatment                                   | Fixture importer run twice without duplicates; API tests cover all statuses, missing dates, grouping, timeline, scope, source/retrieval metadata, and retained resolved history; UI tests and browser inspection verify exact labels and no inferred status                                                                                                                                                                                            | All records are conspicuously synthetic and linked to fictional DataSource/IngestionRun provenance. No real official source, combined score, or clean-history inference was added.                                                                                                                                                                                           |
+| T12  | 2026-07-23 | Complete: fictional unit-scoped RentRecord persistence/API/UI with four coverage values, five explicit field states, source/freshness metadata, required legal-scope disclaimer, and official Rent Board verification link                                                           | Database and Zod checks enforce money/date state consistency and nonnegative money; API/UI tests prove different coverage and fields for two units, building/unknown-unit isolation, explicit blank/unavailable/not-applicable/unknown rendering, and source metadata                                                                                                                                                                                  | No Rent Board automation, lease analysis, legal-rent conclusion, or negative inference from blanks was added. The report distinguishes what the fictional source says, may mean, does not prove, and where users should verify.                                                                                                                                              |
+| T17  | 2026-07-23 | Complete: private property-linked Review/ReviewDetail persistence and authenticated three-step draft/edit/submit flow with explicit unit, building, or reviewed management scope and event-oriented structured answers                                                               | Contract/API/UI tests cover all scopes, tenancy rules, invalid unit/entity context, stale revisions, recovery, preserved validation input, private submission, immutable submitted state, authorization, and no ratings/publication; full `pnpm check` passes                                                                                                                                                                                          | Submitted experiences stop at private `PENDING_VERIFICATION`. No public review endpoint, upload model in the T17 boundary, aggregate, rating, owner response, or moderation decision was added.                                                                                                                                                                              |
+| T18  | 2026-07-23 | Complete: private verification metadata, encrypted development storage abstraction, hashed one-time upload grants, validation, redaction guidance, scan states, least-privilege access, audit, and automatic minimized deletion                                                      | Eleven security/retention API tests cover anti-enumeration, role access, type/size/magic bytes, grant reuse, scan gating/rejection, content-free audit/export, 30/90-day constraints, idempotent retention, and account deletion; 12 migrations and full `pnpm check` pass                                                                                                                                                                             | ADR 0004 remains provisional. Process-local storage is forbidden in production; a reviewed encrypted provider and legal/security approval remain required. No public URL, parsing/extraction, analytics, tenancy decision, or document reuse was added.                                                                                                                      |
+| T19  | 2026-07-23 | Complete: two-gate verified moderation workflow, safety escalation/redaction, anonymous privacy-minimized publication snapshots, public property/organization review UI/API, reporting, removal, and append-only audit history                                                       | API/UI tests cover authorization, verification gate, moderation gate, PII, serious claims, escalation, approval, rejection, reporting, hidden unit, coarsened dates, removal, and public payload exclusions; migration constraints and full checks pass                                                                                                                                                                                                | ADR 0008 remains provisional; public launch requires legal and Trust Operations approval. Tenancy verification is never presented as verification of each allegation. No owner responses or rating aggregate was introduced within the T19 layer.                                                                                                                            |
+| T20  | 2026-07-23 | Complete: eight property/tenancy-linked management dimensions and transparent organization aggregates with confirmed relationship-period eligibility, sample suppression, distributions, property coverage, recency, date range, exclusions, and underlying reviews                  | API tests cover eligibility, relationship-date changes, minimum threshold, reproducibility, removal, recency, and multiple properties; UI tests cover limited-data suppression and dimension context; schema triggers reject unscoped ratings and full checks pass                                                                                                                                                                                     | T00 omitted the numeric minimum that T20 referenced. The provisional configurable default is 3 (allowed 3–20); averages/distributions stay suppressed below it pending privacy/statistical/legal review. No opaque score, ranking, paid placement, or context-free rating exists.                                                                                            |
+| T21  | 2026-07-23 | Complete: exact-target corrections, private evidence, administrator decisions, public material-change overlays, verified profile claims, review disputes, moderated owner responses, notices, and append-only audit/access history                                                   | Seven API tests cover every request type/outcome, access, conflicts, visibility, reviewer privacy, claims, responses, and append-only enforcement; component tests and full `pnpm check` pass                                                                                                                                                                                                                                                          | Source facts and review ratings are never silently rewritten. Public history omits evidence and identities. Owner-response/legal/moderation rules remain provisional and require the T00 reviews before public launch.                                                                                                                                                       |
+| T22  | 2026-07-23 | Complete: versioned evidence-linked question rules, four-part safe explanations, centrally managed labeled resources, and authenticated property/unit tour checklists with private notes                                                                                             | Seven API tests exercise all triggers, safe wording, resource administration, authorization, isolation, and public-note exclusion; web tests cover attribution, accessibility, resources, and checklist behavior; full `pnpm check` and production builds pass                                                                                                                                                                                         | Resources were reviewed against current official pages and carry review timestamps, but need ongoing maintenance. Guidance is investigatory, not legal advice; notes are private and never auto-published.                                                                                                                                                                   |
+| T23  | 2026-07-24 | Complete: authenticated exact-scope saves with private hunt details, two-to-three-property comparison, and revocable, expiring, immutable public report snapshots with `as of` and changed-since-snapshot notices                                                                    | Six API tests cover owner isolation, compare limits, share privacy, hashed tokens, stability, change detection, expiry, revocation, immutability, export, and deletion; UI serialization tests and full `pnpm check` pass                                                                                                                                                                                                                              | ADR 0011 provisionally sets 30-day default and 90-day maximum expiry. Public shares are bearer links and contain only a frozen public snapshot; private save data is never serialized. T25 must review production delivery, rate limits, and operational controls.                                                                                                           |
+| T24  | 2026-07-24 | Complete: separate deterministic evidence-summary and data-confidence outputs with immutable versioned snapshots, visible components, exact scope, time windows, sample sizes, coverage/freshness, history, methodology, and fictional examples                                      | Four pure rule tests cover independence, boundaries, stale/missing inputs, and reproducibility; six API tests cover scope, reuse, recalculation history, and immutability; UI methodology/no-score tests and full `pnpm check` pass                                                                                                                                                                                                                    | Rule `2026-07-24.1` counts official signals and distinct concern-bearing reviews. Confidence separately reflects coverage, freshness, relationship certainty, and sample size. No score or rank exists; future rule changes require a new version.                                                                                                                           |
+| T25  | 2026-07-24 | Complete: cross-cutting threat/authorization/privacy review plus origin enforcement, security headers, category abuse limits, production config guards, private correction scan/retention controls, broader export/deletion, and privacy-safe operational aggregation                | Security, auth, upload, access, retention, deletion, metrics, health, and config regressions pass; all 20 migrations replay cleanly; the full 184 TypeScript + 6 Python test/build/budget check passes                                                                                                                                                                                                                                                 | No formal certification or legal approval is claimed. Durable encrypted production storage, restore testing, provisional policy approvals, and a current authorized external dependency-advisory scan explicitly block a real-data release; single-process limits remain pilot-only.                                                                                         |
+| T26  | 2026-07-24 | Complete: WCAG-oriented focus/keyboard/contrast improvements, enforceable web budgets, seeded API/index checks, privacy-safe metrics/events/logs, liveness/readiness, failure alerts, and operational runbooks                                                                       | Automated accessibility/security header checks, seeded latency/index assertions, readiness failure tests, production build, and `pnpm verify:pilot-budgets` pass; measured JS/CSS/asset sizes are 361,398/10,036/200,606 bytes                                                                                                                                                                                                                         | No accessibility certification is claimed. Manual assistive-technology, 200% zoom, real-device performance, production alert wiring, and recovery exercises remain T28 release work. T27 prerequisites were satisfied; its subsequent evidence audit controls payment work.                                                                                                  |
+| T27  | 2026-07-24 | Blocked after evidence audit: `$9` single-report and `$24` pass offers remain unvalidated hypotheses, so no payment or entitlement code was added; a preregistered representative-student protocol, mock offer matrix, governed ledger, and explicit product-decision gate are ready | Repository search and the validated ledger prove zero completed sessions, reservations, purchases, or price ADR; verifier tests fail closed on missing/unsafe evidence and prohibited monetization while proving properly coded future evidence can pass the gate                                                                                                                                                                                      | To unblock: complete 10–20 consented representative sessions, obtain real refundable reservation/purchase evidence, and accept a Product/Privacy/Trust ADR selecting price, offer, eligibility, and refund rules. Public evidence, corrections, resources, and trust functions remain free.                                                                                  |
+| T28  | 2026-07-24 | Blocked after implementing the free invite-only ten-property cohort through a strict manifest-only import and provenance-aware real basic report                                                                                                                                     | Import creates exactly 10 real properties/20 source records and reruns idempotently; manifest-bound Data Steward, seven-role approval, and twelve-control release-production packets are schema-valid and honestly pending; API/UI, local production-build smoke, browser reflow, write-freeze, alert-delivery, encrypted storage, deletion-journal, rollback, 215 TypeScript, 6 Python, and 23 release-verifier tests pass; release gate remains HOLD | No launch is approved. Remaining blockers are completion of the independent Data Steward packet, seven human/support approvals, twelve deployed/operational controls, including durable storage/restore, migration, smoke/rollback, moderation, incident, feedback/MVP, advisory, accessibility, and alert acknowledgement. No live source connector or payment code exists. |
 
 ---
 
@@ -1489,13 +1830,22 @@ to detailed documents when useful.
 Use this for short cross-task decisions. Put substantial decisions in
 `docs/decisions/`.
 
-| Date       | Task     | Decision                                                          | Reason                                                                                                           | Revisit when                                                                  |
-| ---------- | -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 2026-07-23 | Planning | Build sequential vertical slices and keep one task in progress    | Reduces scope drift and makes fresh-session handoff reliable                                                     | If parallel teams are introduced                                              |
-| 2026-07-23 | T04      | Proceed while T03 remains blocked; do not synthesize placeholders | User explicitly authorized filling usability notes later so core schema work can continue                        | Before any T03-backed prototype revision                                      |
-| 2026-07-23 | T09      | Approve no real source from desk research alone                   | Dataset-level terms and exact republication/retention rights remain unresolved                                   | Written owner/reviewer answers arrive                                         |
-| 2026-07-23 | T10      | Expose only a fictional authenticated ingestion endpoint          | Proves the framework without turning generic infrastructure into real-source permission                          | A specific source is human-approved                                           |
-| 2026-07-23 | T20      | Use a configurable provisional minimum sample of three            | T00 did not select the numeric threshold referenced by T20; suppression is safer than inventing a public average | Before production after privacy, statistical, legal, and user-research review |
+| Date       | Task     | Decision                                                                                    | Reason                                                                                                                                                                  | Revisit when                                                                                       |
+| ---------- | -------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 2026-07-23 | Planning | Build sequential vertical slices and keep one task in progress                              | Reduces scope drift and makes fresh-session handoff reliable                                                                                                            | If parallel teams are introduced                                                                   |
+| 2026-07-23 | T04      | Proceed while T03 remains blocked; do not synthesize placeholders                           | User explicitly authorized filling usability notes later so core schema work can continue                                                                               | Before any T03-backed prototype revision                                                           |
+| 2026-07-23 | T09      | Approve no real source from desk research alone                                             | Dataset-level terms and exact republication/retention rights remain unresolved                                                                                          | Written owner/reviewer answers arrive                                                              |
+| 2026-07-23 | T10      | Expose only a fictional authenticated ingestion endpoint                                    | Proves the framework without turning generic infrastructure into real-source permission                                                                                 | A specific source is human-approved                                                                |
+| 2026-07-23 | T20      | Use a configurable provisional minimum sample of three                                      | T00 did not select the numeric threshold referenced by T20; suppression is safer than inventing a public average                                                        | Before production after privacy, statistical, legal, and user-research review                      |
+| 2026-07-23 | T21      | Preserve source facts and publish accepted corrections as overlays                          | Keeps the original provenance auditable while communicating material decisions without a silent rewrite                                                                 | If a source-specific correction contract requires a new source version                             |
+| 2026-07-23 | T22      | Store resources centrally and version deterministic guidance rules                          | Makes resource freshness maintainable and each question reproducible from its evidence trigger                                                                          | When resource owners or approved guidance policy changes                                           |
+| 2026-07-24 | T23      | Freeze public-only snapshots behind hashed, expiring bearer tokens                          | Stable sharing requires immutable content, while fingerprints can disclose that the current public report changed                                                       | During T25 security review or if authenticated collaboration is introduced                         |
+| 2026-07-24 | T24      | Version separate evidence and confidence rules as `2026-07-24.1`                            | Distinct outputs preserve uncertainty and remain reproducible without implying a safety score or landlord ranking                                                       | When evidence policy changes; retain old snapshots and introduce a new version                     |
+| 2026-07-24 | T25      | Fail closed on real data until production storage, restore, policy, and advisory gates pass | Process-local controls and an offline dependency inventory are useful for a fictional single-instance pilot but do not establish production assurance                   | Before any real-data or public-user release                                                        |
+| 2026-07-24 | T26      | Enforce artifact and seeded API budgets and retain aggregate-only telemetry                 | A small pilot needs measurable regressions and operability without collecting review, verification, address, token, or identity content                                 | T28 real-device validation or a materially different deployment topology                           |
+| 2026-07-24 | T27      | Do not add payment code; preregister research and keep the product free-only                | Stated competitor prices and an untested product-spec hypothesis are not purchase evidence or an explicit price decision                                                | Real representative sessions, reservation/purchase evidence, and an accepted price/offer ADR exist |
+| 2026-07-24 | T28      | Record an executable HOLD instead of treating preparation as launch approval                | Cohort approval does not complete human, ingestion, storage, recovery, accessibility, alerting, or production exercises                                                 | Every manifest blocker is resolved and `pnpm verify:pilot-release:require-ready` passes            |
+| 2026-07-24 | T28      | Use ten exact properties and five approved data categories for the free invite-only cohort  | The Product Owner explicitly approved the narrower validation scope; executable allowlisting prevents scope creep while the later public MVP remains 100-300 properties | Expansion, a new field/source, public access, or a source/freshness change                         |
 
 ---
 

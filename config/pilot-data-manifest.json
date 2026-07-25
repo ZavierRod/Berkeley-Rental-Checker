@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "fieldSetVersion": "ten-property-pilot-fields-v1",
+      "republicationApprovalRef": "docs/decisions/0012-ten-property-invite-only-pilot.md",
+      "retentionPolicyVersion": "pilot-public-facts-v1",
+      "sourceId": "city-berkeley-housing-element-2023",
+      "status": "APPROVED",
+      "termsReference": "https://berkeleyca.gov/sites/default/files/documents/Berkeley_2023-2031%20Housing%20Element_02-17-2023v2_1.pdf"
+    },
+    {
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "fieldSetVersion": "ten-property-pilot-fields-v1",
+      "republicationApprovalRef": "docs/decisions/0012-ten-property-invite-only-pilot.md",
+      "retentionPolicyVersion": "pilot-public-facts-v1",
+      "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+      "status": "APPROVED",
+      "termsReference": "https://berkeleyca.gov/your-government/public-records/open-data-portal"
+    }
+  ],
+  "properties": [
+    {
+      "affordableUnitCount": 43,
+      "apn": "055 189501801",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Southside",
+      "canonicalAddress": "2020 Durant Avenue",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "20e2b4bf-4b46-4461-be0a-ed3f68a765ac",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2020 Durant Avenue",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 055 189501801",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 12,
+      "apn": "057 203100300",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Downtown Berkeley",
+      "canonicalAddress": "2161 Allston Way",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "9e796612-07dd-44c5-9e21-ae29fef105a5",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2161 Allston Way",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 057 203100300",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 23,
+      "apn": "057 202302600",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Downtown Berkeley",
+      "canonicalAddress": "2055 Center Street",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "0e565f05-38c2-4970-8148-f0a3d02c4940",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2055 Center Street",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 057 202302600",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 11,
+      "apn": "055 187701902",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Southside",
+      "canonicalAddress": "2580 Bancroft Way",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "b6031f8a-3b42-428d-ae10-2e212cb1f160",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2580 Bancroft Way",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 055 187701902",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 15,
+      "apn": "055 189300503",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Southside",
+      "canonicalAddress": "2310 Fulton Street",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "5fc85890-494e-4eca-836b-16c62923933c",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2310 Fulton Street",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 055 189300503",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 5,
+      "apn": "055 189300701",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Southside",
+      "canonicalAddress": "2124 Bancroft Way",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "5ba67b47-c9d6-46c0-9966-18152f0ec54c",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2124 Bancroft Way",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 055 189300701",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 6,
+      "apn": "055 183902000",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Telegraph corridor",
+      "canonicalAddress": "2539 Telegraph Avenue",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "c71b9adc-7c8f-4fb0-8cfc-a80d3869d17b",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2539 Telegraph Avenue",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 055 183902000",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 18,
+      "apn": "057 203000200",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Downtown Berkeley",
+      "canonicalAddress": "2116 Allston Way",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "9334fa2e-0b92-40d2-93c1-7a59bcac5a84",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2116 Allston Way",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 057 203000200",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 4,
+      "apn": "057 202201901",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Areas immediately west of campus",
+      "canonicalAddress": "1950 Addison Street",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "5732eea7-360d-43ae-a752-9e3785b890bd",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 1950 Addison Street",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 057 202201901",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    },
+    {
+      "affordableUnitCount": 2,
+      "apn": "054 181400102",
+      "approvedAt": "2026-07-24",
+      "approvedByRole": "Product Owner",
+      "area": "Areas immediately west of campus",
+      "canonicalAddress": "2500 Martin Luther King Jr. Way",
+      "historicalRenterHousingAsOf": "2023-02-17",
+      "historicalRenterHousingClassification": "RENTER_HOUSING",
+      "propertyId": "2905c3e2-b301-4e76-8d66-30879ac22634",
+      "provenance": [
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-housing-element-2023",
+          "sourceRecordRef": "Appendix A, Table A-1: 2500 Martin Luther King Jr. Way",
+          "sourceUpdatedAt": "2023-02-17"
+        },
+        {
+          "retrievedAt": "2026-07-24",
+          "sourceId": "city-berkeley-taxable-square-footage-9a47-nj4i",
+          "sourceRecordRef": "APN 054 181400102",
+          "sourceUpdatedAt": "2025-09-18"
+        }
+      ],
+      "qualitySampleRef": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sourceIds": [
+        "city-berkeley-housing-element-2023",
+        "city-berkeley-taxable-square-footage-9a47-nj4i"
+      ]
+    }
+  ]
+}

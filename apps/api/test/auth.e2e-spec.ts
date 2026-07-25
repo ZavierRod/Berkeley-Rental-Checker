@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -16,6 +16,10 @@ import { AppModule } from "../src/app.module.js";
 
 const password = "FictionalPass123";
 const createdUserIds: string[] = [];
+const runId = randomUUID();
+const regularEmail = `regular.user.${runId}@example.invalid`;
+const regularEmailDisplay = `Regular.User.${runId}@Example.invalid`;
+const moderatorTargetEmail = `moderator-target.${runId}@example.invalid`;
 
 function sessionCookie(response: request.Response) {
   const header = response.headers["set-cookie"];
@@ -98,7 +102,7 @@ describe("local authentication and account foundation", () => {
       .post("/api/auth/local/register")
       .send({
         displayName: "Fictional Regular User",
-        email: "Regular.User@Example.invalid",
+        email: regularEmailDisplay,
         password
       })
       .expect(201);
@@ -107,7 +111,7 @@ describe("local authentication and account foundation", () => {
     createdUserIds.push(session.user.id);
 
     expect(session.user).toMatchObject({
-      email: "Regular.User@Example.invalid",
+      email: regularEmailDisplay,
       role: "USER",
       status: "ACTIVE"
     });
@@ -135,7 +139,7 @@ describe("local authentication and account foundation", () => {
       .post("/api/auth/local/register")
       .send({
         displayName: "Duplicate",
-        email: "regular.user@example.invalid",
+        email: regularEmail,
         password
       })
       .expect(409);
@@ -145,7 +149,7 @@ describe("local authentication and account foundation", () => {
     const failed = await request(app.getHttpServer())
       .post("/api/auth/local/login")
       .send({
-        email: "regular.user@example.invalid",
+        email: regularEmail,
         password: "WrongPassword999"
       })
       .expect(401);
@@ -156,7 +160,7 @@ describe("local authentication and account foundation", () => {
 
     const login = await request(app.getHttpServer())
       .post("/api/auth/local/login")
-      .send({ email: "regular.user@example.invalid", password })
+      .send({ email: regularEmail, password })
       .expect(201);
     const cookie = sessionCookie(login);
     const session = sessionResponseSchema.parse(login.body);
@@ -184,7 +188,7 @@ describe("local authentication and account foundation", () => {
   it("forbids regular users from moderation and role escalation", async () => {
     const login = await request(app.getHttpServer())
       .post("/api/auth/local/login")
-      .send({ email: "regular.user@example.invalid", password })
+      .send({ email: regularEmail, password })
       .expect(201);
     const cookie = sessionCookie(login).cookie;
     const user = sessionResponseSchema.parse(login.body).user;
@@ -217,7 +221,7 @@ describe("local authentication and account foundation", () => {
       .post("/api/auth/local/register")
       .send({
         displayName: "Fictional Moderator Target",
-        email: "moderator-target@example.invalid",
+        email: moderatorTargetEmail,
         password
       })
       .expect(201);
@@ -232,7 +236,7 @@ describe("local authentication and account foundation", () => {
     });
     const adminLogin = await request(app.getHttpServer())
       .post("/api/auth/local/login")
-      .send({ email: "regular.user@example.invalid", password })
+      .send({ email: regularEmail, password })
       .expect(201);
     const adminCookie = sessionCookie(adminLogin).cookie;
 
@@ -254,7 +258,7 @@ describe("local authentication and account foundation", () => {
     const targetId = createdUserIds[1]!;
     const login = await request(app.getHttpServer())
       .post("/api/auth/local/login")
-      .send({ email: "moderator-target@example.invalid", password })
+      .send({ email: moderatorTargetEmail, password })
       .expect(201);
     const cookie = sessionCookie(login).cookie;
 
@@ -278,7 +282,7 @@ describe("local authentication and account foundation", () => {
 
     const expiring = await request(app.getHttpServer())
       .post("/api/auth/local/login")
-      .send({ email: "moderator-target@example.invalid", password })
+      .send({ email: moderatorTargetEmail, password })
       .expect(201);
     const expiringCookie = sessionCookie(expiring);
     const session = await prisma.userSession.findUniqueOrThrow({

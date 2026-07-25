@@ -161,18 +161,18 @@ export function AddressAutocomplete() {
   }
 
   const statusMessage = loading
-    ? "Searching fictional demo addresses."
+    ? "Searching approved pilot and demo addresses."
     : error
       ? "Address search is temporarily unavailable."
       : searchedQuery && results.length === 0
-        ? `No fictional demo matches for ${searchedQuery}.`
+        ? `No pilot matches for ${searchedQuery}.`
         : results.length > 0
-          ? `${results.length} fictional demo ${results.length === 1 ? "match" : "matches"} available.`
+          ? `${results.length} pilot ${results.length === 1 ? "match" : "matches"} available.`
           : "Enter at least two characters to search.";
 
   return (
     <form className="address-search" onSubmit={submit}>
-      <label htmlFor={inputId}>Search the fictional demo addresses</label>
+      <label htmlFor={inputId}>Search approved pilot addresses</label>
       <div className="autocomplete-shell">
         <Search aria-hidden="true" className="autocomplete-search-icon" />
         <input
@@ -195,7 +195,7 @@ export function AddressAutocomplete() {
             }
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Try 2501 Example Ave or a demo unit"
+          placeholder="Try 2020 Durant Ave or a demo address"
           role="combobox"
           value={query}
         />
@@ -218,7 +218,7 @@ export function AddressAutocomplete() {
             {loading ? (
               <p className="autocomplete-state">
                 <LoaderCircle aria-hidden="true" className="loading-icon" />
-                Searching demo addresses…
+                Searching pilot addresses…
               </p>
             ) : error ? (
               <div
@@ -234,7 +234,7 @@ export function AddressAutocomplete() {
               <NoResultExperience address={searchedQuery} key={searchedQuery} />
             ) : results.length > 0 ? (
               <ul
-                aria-label="Fictional address matches"
+                aria-label="Pilot address matches"
                 id={listboxId}
                 role="listbox"
               >

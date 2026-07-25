@@ -5,12 +5,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   fictionalPropertySeeds,
+  importApprovedPilotCohort,
   prisma,
   seedFictionalProperties
 } from "@repo/db";
 import {
   demoDataNotice,
   officialRecordsResponseSchema,
+  pilotDataNotice,
   propertySearchResponseSchema,
   publicPropertySchema,
   rentRecordResponseSchema
@@ -19,8 +21,9 @@ import {
 import { AppModule } from "../src/app.module.js";
 
 const firstPropertyId = "10000000-0000-4000-8000-000000000001";
+const firstPilotPropertyId = "20e2b4bf-4b46-4461-be0a-ed3f68a765ac";
 const missingPropertyId = "90000000-0000-4000-8000-000000000099";
-const unmatchedQuery = "9999 Imaginary Crescent Berkeley CA";
+const unmatchedQuery = "9999 Qzxvplm Crescent Berkeley CA";
 
 describe("public fictional property API", () => {
   let app: INestApplication;
@@ -28,6 +31,8 @@ describe("public fictional property API", () => {
   beforeAll(async () => {
     await seedFictionalProperties(prisma);
     await seedFictionalProperties(prisma);
+    await importApprovedPilotCohort(prisma);
+    await importApprovedPilotCohort(prisma);
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule]
@@ -41,7 +46,7 @@ describe("public fictional property API", () => {
   afterAll(async () => {
     await prisma.unmatchedSearchLog.deleteMany({
       where: {
-        normalizedQuery: "9999 imaginary crescent berkeley ca"
+        normalizedQuery: "9999 qzxvplm crescent berkeley ca"
       }
     });
     await app.close();
@@ -135,6 +140,109 @@ describe("public fictional property API", () => {
     expect(response.body).not.toHaveProperty("normalizedAddress");
     expect(response.body.units[0]).not.toHaveProperty("normalizedUnitLabel");
     expect(response.body).not.toHaveProperty("location");
+  });
+
+  it("returns only the approved facts and provenance for a real pilot property", async () => {
+    const response = await request(app.getHttpServer())
+      .get(`/api/properties/${firstPilotPropertyId}`)
+      .expect(200);
+    const property = publicPropertySchema.parse(response.body);
+
+    expect(property).toMatchObject({
+      address: {
+        city: "Berkeley",
+        display: "2020 Durant Avenue, Berkeley, CA",
+        postalCode: null,
+        state: "CA"
+      },
+      aliases: [],
+      changes: [],
+      demoData: false,
+      demoNotice: pilotDataNotice,
+      historicalRenterHousing: {
+        affordableUnitCount: 43,
+        asOf: "2023-02-17",
+        classification: "RENTER_HOUSING",
+        fieldSetVersion: "ten-property-pilot-fields-v1"
+      },
+      id: firstPilotPropertyId,
+      isFictional: false,
+      neighborhood: null,
+      officialRecords: [],
+      parcelNumber: "055189501801",
+      propertyType: null,
+      relationshipGraph: {
+        organizationRelationships: [],
+        propertyRelationships: []
+      },
+      sourceCoverage: [],
+      unitCount: null,
+      units: [],
+      yearBuilt: null
+    });
+    expect(property.historicalRenterHousing?.provenance).toHaveLength(2);
+    expect(
+      property.historicalRenterHousing?.provenance.map(
+        (source) => source.sourceId
+      )
+    ).toEqual([
+      "city-berkeley-housing-element-2023",
+      "city-berkeley-taxable-square-footage-9a47-nj4i"
+    ]);
+    expect(response.body).not.toHaveProperty("normalizedAddress");
+    expect(response.body).not.toHaveProperty("owner");
+    expect(response.body).not.toHaveProperty("rawPayload");
+    expect(response.body).not.toHaveProperty("normalizedPayload");
+  });
+
+  it("searches the approved real cohort without labeling it as demo data", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/api/properties/search")
+      .query({ q: "2020 Durant Avenue Berkeley CA" })
+      .expect(200);
+    const search = propertySearchResponseSchema.parse(response.body);
+
+    expect(search.data[0]).toMatchObject({
+      address: "2020 Durant Avenue, Berkeley, CA",
+      demoData: false,
+      demoNotice: pilotDataNotice,
+      matchKind: "EXACT",
+      propertyId: firstPilotPropertyId
+    });
+    expect(search.meta).toMatchObject({
+      demoData: false,
+      demoNotice: pilotDataNotice
+    });
+  });
+
+  it("fails closed when either approved provenance source is disabled", async () => {
+    const sourceSlug = "city-berkeley-housing-element-2023";
+    await prisma.dataSource.update({
+      data: { enabled: false },
+      where: { slug: sourceSlug }
+    });
+
+    try {
+      await request(app.getHttpServer())
+        .get(`/api/properties/${firstPilotPropertyId}`)
+        .expect(404);
+      const search = propertySearchResponseSchema.parse(
+        (
+          await request(app.getHttpServer())
+            .get("/api/properties/search")
+            .query({ q: "2020 Durant Avenue Berkeley CA" })
+            .expect(200)
+        ).body
+      );
+      expect(
+        search.data.some((result) => result.propertyId === firstPilotPropertyId)
+      ).toBe(false);
+    } finally {
+      await prisma.dataSource.update({
+        data: { enabled: true },
+        where: { slug: sourceSlug }
+      });
+    }
   });
 
   it("returns stable source coverage and durable corrected/removed change history", async () => {
@@ -341,7 +449,7 @@ describe("public fictional property API", () => {
     expect(search.data[0]?.matchExplanation).toContain(
       search.data[0]!.matchedAddress
     );
-    expect(search.meta.demoData).toBe(true);
+    expect(search.data[0]?.demoData).toBe(true);
   });
 
   it("returns the matched unit while routing to the canonical property", async () => {
@@ -375,7 +483,7 @@ describe("public fictional property API", () => {
   it("returns no result and aggregates an identity-free unmatched log", async () => {
     await prisma.unmatchedSearchLog.deleteMany({
       where: {
-        normalizedQuery: "9999 imaginary crescent berkeley ca"
+        normalizedQuery: "9999 qzxvplm crescent berkeley ca"
       }
     });
 
@@ -392,7 +500,7 @@ describe("public fictional property API", () => {
 
     const log = await prisma.unmatchedSearchLog.findUniqueOrThrow({
       where: {
-        normalizedQuery: "9999 imaginary crescent berkeley ca"
+        normalizedQuery: "9999 qzxvplm crescent berkeley ca"
       }
     });
     const columns = await prisma.$queryRaw<Array<{ columnName: string }>>`

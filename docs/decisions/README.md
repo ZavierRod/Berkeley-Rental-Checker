@@ -25,6 +25,8 @@ They are product and engineering decisions, not legal approvals.
 | [0008](0008-review-safety-and-high-risk-claims.md)       | Event-based reviews and escalation of high-risk claims    | Provisional | Safety language       |
 | [0009](0009-mvp-architecture.md)                         | Modular monorepo architecture                             | Accepted    | Architecture          |
 | [0010](0010-provenance-confidence-and-scope-language.md) | Shared trust vocabulary                                   | Accepted    | Repository-wide terms |
+| [0011](0011-public-report-share-lifecycle.md)            | Revocable public report share lifecycle                   | Accepted    | Save and share        |
+| [0012](0012-ten-property-invite-only-pilot.md)           | Ten-property free invite-only pilot cohort                | Accepted    | Pilot data scope      |
 
 ## Coverage of the pre-build questions
 

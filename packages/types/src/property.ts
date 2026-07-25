@@ -9,6 +9,7 @@ import {
   publicSourceCoverageSchema
 } from "./coverage.js";
 import { publicRelationshipGraphSchema } from "./relationships.js";
+import { publicHistoricalRenterHousingSchema } from "./pilot-cohort.js";
 
 const currentYear = new Date().getUTCFullYear();
 
@@ -115,7 +116,9 @@ export const propertyCreateInputSchema = z
     postalCode: z
       .string()
       .trim()
-      .regex(/^\d{5}(?:-\d{4})?$/),
+      .regex(/^\d{5}(?:-\d{4})?$/)
+      .nullable()
+      .optional(),
     propertyType: requiredText(80).nullable().optional(),
     sourceReviewedAt: optionalReviewDateSchema,
     state: z
@@ -238,11 +241,14 @@ export const scopedEntityReferenceSchema = z.discriminatedUnion("scope", [
 export const demoDataNotice =
   "Fictional demo data for product testing. It does not describe a real rental property.";
 
+export const pilotDataNotice =
+  "Limited invite-only pilot facts from City of Berkeley sources. Rental classification and affordable-unit count are historical 2023 facts; missing evidence does not mean no issues.";
+
 export const publicUnitSchema = z.object({
   bathroomCount: z.number().nullable(),
   bedroomCount: z.number().nullable(),
   id: z.uuid(),
-  isFictional: z.literal(true),
+  isFictional: z.boolean(),
   label: z.string(),
   rentRecord: publicRentRecordSchema.nullable(),
   scope: z.object({
@@ -262,16 +268,17 @@ export const publicPropertySchema = z.object({
   address: z.object({
     city: z.string(),
     display: z.string(),
-    postalCode: z.string(),
+    postalCode: z.string().nullable(),
     state: z.string()
   }),
   aliases: z.array(publicAddressAliasSchema),
   asOf: z.iso.datetime(),
   changes: z.array(publicEvidenceChangeSchema),
-  demoData: z.literal(true),
-  demoNotice: z.literal(demoDataNotice),
+  demoData: z.boolean(),
+  demoNotice: z.string(),
+  historicalRenterHousing: publicHistoricalRenterHousingSchema.nullable(),
   id: z.uuid(),
-  isFictional: z.literal(true),
+  isFictional: z.boolean(),
   neighborhood: z.string().nullable(),
   officialRecords: z.array(publicOfficialRecordSchema),
   parcelNumber: z.string().nullable(),
@@ -296,8 +303,8 @@ export const propertySearchMatchKindSchema = z.enum([
 
 export const propertySearchResultSchema = z.object({
   address: z.string(),
-  demoData: z.literal(true),
-  demoNotice: z.literal(demoDataNotice),
+  demoData: z.boolean(),
+  demoNotice: z.string(),
   matchedAddress: z.string(),
   matchedUnit: z
     .object({
@@ -315,8 +322,8 @@ export const propertySearchResultSchema = z.object({
 export const propertySearchResponseSchema = z.object({
   data: z.array(propertySearchResultSchema),
   meta: z.object({
-    demoData: z.literal(true),
-    demoNotice: z.literal(demoDataNotice),
+    demoData: z.boolean(),
+    demoNotice: z.string(),
     normalizedQuery: z.string(),
     query: z.string(),
     resultCount: z.number().int().nonnegative()

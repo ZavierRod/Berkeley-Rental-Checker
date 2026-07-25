@@ -1,0 +1,194 @@
+{
+  "approvalSetId": "pilot-human-approvals-2026-07-24",
+  "approvals": [
+    {
+      "artifactPaths": [
+        "apps/web/app/disclaimer/page.tsx",
+        "apps/web/app/privacy/page.tsx",
+        "apps/web/app/review-policy/page.tsx",
+        "apps/web/app/terms/page.tsx",
+        "docs/corrections-and-guidance.md",
+        "docs/data-sources.md",
+        "docs/moderated-reviews-and-ratings.md",
+        "docs/private-reviews-and-verification.md"
+      ],
+      "decidedAt": null,
+      "decision": "PENDING",
+      "evidenceRecordSha256": null,
+      "issueRefs": [],
+      "reviewerCode": null,
+      "role": "CALIFORNIA_COUNSEL"
+    },
+    {
+      "artifactPaths": [
+        "apps/web/app/privacy/page.tsx",
+        "docs/corrections-and-guidance.md",
+        "docs/data-sources.md",
+        "docs/pilot-release-readiness.md",
+        "docs/private-reviews-and-verification.md",
+        "docs/security-privacy-audit.md"
+      ],
+      "decidedAt": null,
+      "decision": "PENDING",
+      "evidenceRecordSha256": null,
+      "issueRefs": [],
+      "reviewerCode": null,
+      "role": "PRIVACY_LEAD"
+    },
+    {
+      "artifactPaths": [
+        "apps/web/app/review-policy/page.tsx",
+        "docs/corrections-and-guidance.md",
+        "docs/moderated-reviews-and-ratings.md",
+        "docs/pilot-operations.md",
+        "docs/pilot-release-readiness.md",
+        "docs/private-reviews-and-verification.md"
+      ],
+      "decidedAt": null,
+      "decision": "PENDING",
+      "evidenceRecordSha256": null,
+      "issueRefs": [],
+      "reviewerCode": null,
+      "role": "TRUST_OPERATIONS"
+    },
+    {
+      "artifactPaths": [
+        "config/pilot-data-manifest.json",
+        "config/pilot-data-review.json",
+        "docs/data-sources.md",
+        "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+        "docs/pilot/ten-property-candidate-cohort.md"
+      ],
+      "decidedAt": null,
+      "decision": "PENDING",
+      "evidenceRecordSha256": null,
+      "issueRefs": [],
+      "reviewerCode": null,
+      "role": "DATA_STEWARD"
+    },
+    {
+      "artifactPaths": [
+        "berkeley_rental_check_product_spec.md",
+        "docs/decisions/0012-ten-property-invite-only-pilot.md",
+        "docs/monetization-validation.md",
+        "docs/pilot-release-readiness.md"
+      ],
+      "decidedAt": null,
+      "decision": "PENDING",
+      "evidenceRecordSha256": null,
+      "issueRefs": [],
+      "reviewerCode": null,
+      "role": "PRODUCT_OWNER"
+    },
+    {
+      "artifactPaths": [
+        "config/pilot-production-evidence.json",
+        "docs/pilot/dependency-advisory-scan-2026-07-24.md",
+        "docs/pilot-operations.md",
+        "docs/pilot-release-readiness.md",
+        "docs/security-privacy-audit.md"
+      ],
+      "decidedAt": null,
+      "decision": "PENDING",
+      "evidenceRecordSha256": null,
+      "issueRefs": [],
+      "reviewerCode": null,
+      "role": "PRODUCTION_SECURITY"
+    },
+    {
+      "artifactPaths": [
+        "docs/pilot-operations.md",
+        "docs/pilot-release-readiness.md"
+      ],
+      "decidedAt": null,
+      "decision": "PENDING",
+      "evidenceRecordSha256": null,
+      "issueRefs": [],
+      "reviewerCode": null,
+      "role": "SUPPORT_OWNER"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "berkeley_rental_check_product_spec.md",
+      "sha256": "1e15e99f18666c4debc53f773c30b7e865fd00a0764cd5b642f36dce4c57def2"
+    },
+    {
+      "path": "apps/web/app/disclaimer/page.tsx",
+      "sha256": "a023856c7596b0286021950b9c47edb49d74f6b518276418b44f9de88553e414"
+    },
+    {
+      "path": "apps/web/app/privacy/page.tsx",
+      "sha256": "8082a73df3756edb0359b393ae70a5ff13c44a398396267f45cd9bd93b0417db"
+    },
+    {
+      "path": "apps/web/app/review-policy/page.tsx",
+      "sha256": "9f52a1114069214ba6d5b4c535f29f0e8bf72c2cc59fbfa789d3b7e1f499eb02"
+    },
+    {
+      "path": "apps/web/app/terms/page.tsx",
+      "sha256": "e4971d2e75c310a0546a7f3c3f202f33831e2affd696a29e8f1668ed9f0dd7d9"
+    },
+    {
+      "path": "config/pilot-data-manifest.json",
+      "sha256": "30679fc0fe9e160db635af384d3b6b3101ad80ee3ba850e87ef3914f836528c2"
+    },
+    {
+      "path": "config/pilot-data-review.json",
+      "sha256": "ad42c4f6bf4baa75813c7554ad1db7be16215a19146b71a62f406c33929dcdf8"
+    },
+    {
+      "path": "config/pilot-production-evidence.json",
+      "sha256": "d690e7b7513d9e7c159b960bc5c4267860586ba1a6d8f193a4ddc1d91c6697d4"
+    },
+    {
+      "path": "docs/corrections-and-guidance.md",
+      "sha256": "2db5a52ec9e477a4572754de5a0a303e815ac846ab2d48c61f3a4d8e8cd76ff8"
+    },
+    {
+      "path": "docs/decisions/0012-ten-property-invite-only-pilot.md",
+      "sha256": "c0883c6ca6f28042bcee08929ff1f9fdb022cef81a7d6fd46ca4be920db2dff5"
+    },
+    {
+      "path": "docs/data-sources.md",
+      "sha256": "347de0dfb14c29cdde64bb4951c7e094abe2dc678d398d5951d6db76449137e2"
+    },
+    {
+      "path": "docs/moderated-reviews-and-ratings.md",
+      "sha256": "7a14dffea1913433021ab8f933fbb4b63ffd1d190738ece52907ef9e4fab087c"
+    },
+    {
+      "path": "docs/monetization-validation.md",
+      "sha256": "9272cae7b380f5828d953e5cffcab6ceedd5367b1a5970082c85d3258954be2a"
+    },
+    {
+      "path": "docs/pilot-operations.md",
+      "sha256": "e7d80cbf9f141796f4f0cd868e22212b4e7d3718fe12b28747d1bc3883c34a48"
+    },
+    {
+      "path": "docs/pilot-release-readiness.md",
+      "sha256": "efc75a332b6c45d72668f6bcff7b361308aadc88bd535357a5ba3b17af322319"
+    },
+    {
+      "path": "docs/pilot/data-quality-sample-2026-07-24-ten-property-cohort.md",
+      "sha256": "a866dcaa6ca0d417276e971c67c077161fda37258639f8bf24dfa20c6da93a21"
+    },
+    {
+      "path": "docs/pilot/dependency-advisory-scan-2026-07-24.md",
+      "sha256": "bae92eeb44f39f890ba5e4946d689a3a63b3a713029329bf5a35872edf90e986"
+    },
+    {
+      "path": "docs/pilot/ten-property-candidate-cohort.md",
+      "sha256": "b0b0280f56929e9b28d2f258b547b5bc9d051d38c17b78e6427c8059c0f1df66"
+    },
+    {
+      "path": "docs/private-reviews-and-verification.md",
+      "sha256": "709583b09970a67d1a8f78163236c99371deb71c2de2d8616123ddd6980cac19"
+    },
+    {
+      "path": "docs/security-privacy-audit.md",
+      "sha256": "ee2c28ad31493154841bc2a08dd715105cf34ae1d636fd1ff2a51d7b860594cf"
+    }
+  ],
+  "schemaVersion": 1
+}

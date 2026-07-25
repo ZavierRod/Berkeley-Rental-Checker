@@ -19,6 +19,11 @@ export async function checkDatabaseConnection(): Promise<true> {
 
 export { fictionalPropertySeeds, seedFictionalProperties } from "./seed.js";
 export {
+  importApprovedPilotCohort,
+  loadPilotDataManifest,
+  type PilotCohortImportSummary
+} from "./pilot-cohort.js";
+export {
   fictionalOfficialRecordFixtures,
   fictionalRentRecordFixtures,
   seedFictionalEvidence

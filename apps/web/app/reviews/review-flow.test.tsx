@@ -27,6 +27,7 @@ const property = {
   demoData: true,
   demoNotice:
     "Fictional demo data for product testing. It does not describe a real rental property.",
+  historicalRenterHousing: null,
   id: propertyId,
   isFictional: true,
   neighborhood: "Fictional Southside",

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "decision": "HOLD",
+  "geography": {
+    "city": "Berkeley",
+    "areas": [
+      "Southside",
+      "Telegraph corridor",
+      "Downtown Berkeley",
+      "Northside",
+      "Areas immediately west of campus"
+    ],
+    "expansionEnabled": false
+  },
+  "propertyScope": {
+    "accessMode": "INVITE_ONLY",
+    "minimumMvpProperties": 10,
+    "publicMvpTargetProperties": 100,
+    "seededFictionalProperties": 5
+  },
+  "data": {
+    "manifestFile": "config/pilot-data-manifest.json",
+    "qualityReviewFile": "config/pilot-data-review.json",
+    "realDataEnabled": true
+  },
+  "humanApprovalFile": "config/pilot-human-approvals.json",
+  "productionEvidenceFile": "config/pilot-production-evidence.json",
+  "monetization": {
+    "evidenceFile": "research/monetization/evidence.json",
+    "mode": "FREE_ONLY",
+    "paymentsEnabled": false,
+    "t27Status": "BLOCKED",
+    "publicEvidenceFree": true,
+    "correctionsFree": true,
+    "tenantResourcesFree": true,
+    "landlordInfluenceEnabled": false,
+    "personalizedPricingEnabled": false,
+    "recurringAutoRenewalEnabled": false,
+    "dataSalesEnabled": false
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "controls": [
+    {
+      "control": "DURABLE_ENCRYPTED_PRIVATE_STORAGE",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "BACKUP_RESTORE_EXERCISE",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "PRODUCTION_MIGRATION_EXERCISE",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "PRODUCTION_SMOKE_EXERCISE",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "MODERATION_OPERATIONS_EXERCISE",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "INCIDENT_RESPONSE_EXERCISE",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "FEEDBACK_ANALYTICS_REVIEW",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "MVP_READINESS_REVIEW",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "PRODUCTION_ROLLBACK_EXERCISE",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "EXTERNAL_DEPENDENCY_ADVISORY_SCAN",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "MANUAL_ACCESSIBILITY_PASS",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    },
+    {
+      "control": "ALERT_DELIVERY_TEST",
+      "evidenceRecordSha256": null,
+      "independentFromOperator": null,
+      "issueRefs": [],
+      "operatorCode": null,
+      "performedAt": null,
+      "reviewerCode": null,
+      "status": "PENDING"
+    }
+  ],
+  "evidenceSetId": "pilot-production-evidence-2026-07-24",
+  "schemaVersion": 1,
+  "target": {
+    "applicationBuildSha256": null,
+    "deploymentId": null,
+    "environment": "PRODUCTION",
+    "migrationSetSha256": "7ddc30bd58bbcee88737e7d4bb0209d0eaba7a7f85221035f76f0dca7630b07f",
+    "pilotDataSha256": "1a6b649370f369d2e4eaada9cdae7707e79ea7dbf4de2b8ce57a2a85362f2a86",
+    "releaseCommitSha": null
+  }
+}

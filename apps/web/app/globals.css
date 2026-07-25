@@ -15,6 +15,9 @@
   --ink: var(--blue-dark);
   --muted: #555568;
   --line: #c5c8d3;
+  --border: var(--line);
+  --cal-blue: var(--berkeley-blue);
+  --font-heading: Georgia, "Times New Roman", serif;
   --forest: var(--berkeley-blue);
   --forest-light: var(--blue-light);
   --gold: var(--california-gold);
@@ -46,7 +49,9 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -56,15 +61,45 @@ a {
 
 button,
 a,
-input {
+input,
+select,
+textarea {
   outline-offset: 4px;
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid white;
+  box-shadow: 0 0 0 6px var(--blue-medium);
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.75rem 1rem;
+  transform: translateY(-160%);
+  border: 2px solid white;
+  border-radius: 0.25rem;
+  background: var(--berkeley-blue);
+  color: white;
+  font-weight: 800;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+button,
+[role="button"],
+input[type="submit"],
+input[type="button"] {
+  min-height: 2.75rem;
 }
 
 .demo-banner {
@@ -1674,6 +1709,37 @@ footer p {
   margin: 3rem auto;
 }
 
+.policy-shell section {
+  max-width: 74ch;
+}
+
+.policy-nav,
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.policy-nav {
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+}
+
+.site-footer {
+  background: var(--ink);
+  color: white;
+  padding: 1.5rem clamp(1rem, 5vw, 4rem);
+}
+
+.site-footer p {
+  margin-top: 0;
+}
+
+.site-footer a {
+  color: white;
+}
+
 .organization-shell > h1,
 .organization-profile-header h1 {
   margin: 0.3rem 0;
@@ -2116,6 +2182,247 @@ footer p {
   font-weight: 750;
 }
 
+.under-review-banner,
+.under-review-inline {
+  border-left: 4px solid var(--california-gold);
+  background: #fff7d6;
+  color: #273142;
+  padding: 0.9rem 1rem;
+}
+
+.correction-context {
+  border: 2px solid #f0c341;
+}
+
+.material-change-list,
+.tour-checklist {
+  display: grid;
+  gap: 0.9rem;
+  padding-left: 1.4rem;
+}
+
+.material-change-list li,
+.tour-checklist li,
+.owner-response {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.owner-response {
+  background: #f5f7fa;
+  margin-block: 1rem;
+}
+
+.question-grid,
+.resource-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+
+.question-grid > article,
+.resource-grid > article {
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 1rem;
+}
+
+.explanation-pattern {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.explanation-pattern div {
+  border-top: 1px solid var(--border);
+  padding-top: 0.65rem;
+}
+
+.explanation-pattern dt {
+  font-weight: 800;
+}
+
+.explanation-pattern dd {
+  margin: 0.25rem 0 0;
+}
+
+.resource-grid .is-emergency {
+  border: 2px solid #b54b3e;
+  background: #fff4f1;
+}
+
+.tour-mode {
+  background: #f4f8fc;
+}
+
+.tour-checklist li {
+  background: white;
+  list-style-position: outside;
+}
+
+.tour-checklist label {
+  display: block;
+  font-weight: 700;
+}
+
+.tour-checklist input[type="checkbox"] {
+  height: 1.25rem;
+  margin-right: 0.6rem;
+  width: 1.25rem;
+}
+
+.tour-checklist textarea {
+  display: block;
+  margin-top: 0.4rem;
+  min-height: 5rem;
+  width: 100%;
+}
+
+.summary-panel,
+.save-share-panel,
+.compare-shell,
+.shared-report-shell,
+.methodology-shell {
+  margin-inline: auto;
+  max-width: 1180px;
+}
+
+.summary-axis-grid,
+.summary-components,
+.comparison-grid,
+.example-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.summary-axis-grid > article,
+.summary-components > div,
+.comparison-grid > article,
+.example-grid > article,
+.snapshot-change {
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 1rem;
+}
+
+.summary-axis-grid > article {
+  background: #f4f8fc;
+  border-top: 4px solid var(--cal-blue);
+}
+
+.summary-axis-grid span,
+.summary-axis-grid strong {
+  display: block;
+}
+
+.summary-axis-grid strong {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  margin-top: 0.35rem;
+  text-transform: capitalize;
+}
+
+.summary-components {
+  margin-block: 1.25rem;
+}
+
+.summary-components dt,
+.comparison-grid dt {
+  font-weight: 800;
+}
+
+.summary-components dd,
+.comparison-grid dd {
+  margin: 0.25rem 0 0;
+}
+
+.save-share-panel form,
+.compare-picker {
+  display: grid;
+  gap: 1rem;
+}
+
+.save-share-panel form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.save-share-panel label,
+.compare-picker label {
+  display: grid;
+  font-weight: 750;
+  gap: 0.35rem;
+}
+
+.save-share-panel textarea {
+  min-height: 6rem;
+}
+
+.save-share-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.share-result {
+  overflow-wrap: anywhere;
+}
+
+.compare-shell,
+.shared-report-shell,
+.methodology-shell {
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.compare-picker fieldset {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.compare-picker label {
+  align-items: center;
+  grid-template-columns: auto 1fr;
+}
+
+.comparison-grid {
+  margin-block: 2rem;
+}
+
+.comparison-grid dl {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.snapshot-change {
+  background: #f4f8fc;
+  margin-block: 1.5rem;
+}
+
+.snapshot-change--changed {
+  background: #fff5db;
+  border: 2px solid #d39b09;
+}
+
+.methodology-shell section {
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+  padding-top: 1rem;
+}
+
+.correction-form-shell form,
+.admin-shell form {
+  display: grid;
+  gap: 1rem;
+}
+
+.correction-form-shell label,
+.admin-shell label {
+  display: grid;
+  font-weight: 750;
+  gap: 0.35rem;
+}
+
 @media (min-width: 700px) {
   .review-form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2134,6 +2441,16 @@ footer p {
 
   .profile-metrics {
     grid-template-columns: repeat(4, 1fr);
+  }
+
+  .summary-axis-grid,
+  .summary-components,
+  .example-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .comparison-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

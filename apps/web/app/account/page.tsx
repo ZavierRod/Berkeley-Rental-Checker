@@ -6,9 +6,13 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 
 import {
   accountExportSchema,
+  privateCorrectionSchema,
+  privateReportShareSchema,
   privateReviewSchema,
+  privateSavedPropertySchema,
   sessionResponseSchema,
   type AuthenticatedUser,
+  type PrivateCorrection,
   type PrivateReview
 } from "@repo/types";
 
@@ -21,11 +25,26 @@ type State =
   | { status: "signed-out" }
   | { message: string; status: "error" }
   | { status: "ready"; user: AuthenticatedUser };
+type ReportShare = ReturnType<typeof privateReportShareSchema.parse>;
 
 export default function AccountPage() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [message, setMessage] = useState("");
   const [reviews, setReviews] = useState<PrivateReview[]>([]);
+  const [corrections, setCorrections] = useState<PrivateCorrection[]>([]);
+  const [savedProperties, setSavedProperties] = useState<
+    ReturnType<typeof privateSavedPropertySchema.parse>[]
+  >([]);
+  const [reportShares, setReportShares] = useState<ReportShare[]>([]);
+  const [notices, setNotices] = useState<
+    Array<{
+      createdAt: string;
+      id: string;
+      message: string;
+      noticeType: string;
+      readAt: string | null;
+    }>
+  >([]);
 
   const load = useCallback(async () => {
     try {
@@ -44,6 +63,44 @@ export default function AccountPage() {
       if (!reviewResponse.ok) throw new Error();
       const reviewBody = (await reviewResponse.json()) as { reviews: unknown };
       setReviews(privateReviewSchema.array().parse(reviewBody.reviews));
+      const [correctionResponse, noticeResponse, savedResponse, shareResponse] =
+        await Promise.all([
+          fetch(`${apiOrigin}/api/account/corrections`, {
+            credentials: "include"
+          }),
+          fetch(`${apiOrigin}/api/account/notices`, {
+            credentials: "include"
+          }),
+          fetch(`${apiOrigin}/api/saved-properties`, {
+            credentials: "include"
+          }),
+          fetch(`${apiOrigin}/api/account/report-shares`, {
+            credentials: "include"
+          })
+        ]);
+      if (
+        !correctionResponse.ok ||
+        !noticeResponse.ok ||
+        !savedResponse.ok ||
+        !shareResponse.ok
+      )
+        throw new Error();
+      setCorrections(
+        privateCorrectionSchema
+          .array()
+          .parse((await correctionResponse.json()).corrections)
+      );
+      setNotices((await noticeResponse.json()).notices);
+      setSavedProperties(
+        privateSavedPropertySchema
+          .array()
+          .parse((await savedResponse.json()).savedProperties)
+      );
+      setReportShares(
+        privateReportShareSchema
+          .array()
+          .parse((await shareResponse.json()).shares)
+      );
       setState({ status: "ready", user: session.user });
     } catch {
       setState({
@@ -104,6 +161,17 @@ export default function AccountPage() {
       method: "POST"
     });
     setState({ status: "signed-out" });
+  }
+
+  async function revokeShare(shareId: string) {
+    const response = await fetch(`${apiOrigin}/api/report-shares/${shareId}`, {
+      credentials: "include",
+      method: "DELETE"
+    });
+    setMessage(
+      response.ok ? "Public snapshot link revoked." : "Revocation failed."
+    );
+    if (response.ok) await load();
   }
 
   async function deleteAccount() {
@@ -171,6 +239,62 @@ export default function AccountPage() {
         </label>
         <button type="submit">Update private profile</button>
       </form>
+      <section
+        className="account-review-list"
+        aria-labelledby="shortlist-heading"
+      >
+        <h2 id="shortlist-heading">Private saved properties</h2>
+        {savedProperties.length === 0 ? (
+          <p>No saved properties.</p>
+        ) : (
+          <>
+            <ul>
+              {savedProperties.map((saved) => (
+                <li key={saved.id}>
+                  <Link
+                    href={`/property/${saved.propertyId}${
+                      saved.unit ? `?unitId=${saved.unit.id}` : ""
+                    }`}
+                  >
+                    {saved.address}
+                    {saved.unit ? ` · ${saved.unit.label}` : ""}
+                  </Link>
+                  <span>{saved.state.toLowerCase()}</span>
+                </li>
+              ))}
+            </ul>
+            <Link href="/compare">Compare two or three saves</Link>
+          </>
+        )}
+      </section>
+      <section className="account-review-list" aria-labelledby="shares-heading">
+        <h2 id="shares-heading">Revocable public snapshots</h2>
+        {reportShares.length === 0 ? (
+          <p>No shared snapshots.</p>
+        ) : (
+          <ul>
+            {reportShares.map((share) => (
+              <li key={share.id}>
+                <strong>
+                  Created {new Date(share.createdAt).toLocaleDateString()}
+                </strong>
+                <span>
+                  Expires {new Date(share.expiresAt).toLocaleDateString()} ·{" "}
+                  {share.revokedAt ? "revoked" : "active"}
+                </span>
+                {share.revokedAt === null ? (
+                  <button
+                    onClick={() => void revokeShare(share.id)}
+                    type="button"
+                  >
+                    Revoke link
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <section className="account-review-list" aria-labelledby="drafts-heading">
         <h2 id="drafts-heading">Private tenant experiences</h2>
         {reviews.length === 0 ? (
@@ -189,6 +313,51 @@ export default function AccountPage() {
                   {review.scope.toLowerCase()} ·{" "}
                   {review.status.toLowerCase().replace("_", " ")} · updated{" "}
                   {new Date(review.updatedAt).toLocaleDateString()}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section
+        className="account-review-list"
+        aria-labelledby="notices-heading"
+      >
+        <h2 id="notices-heading">Privacy-preserving review notices</h2>
+        {notices.length === 0 ? (
+          <p>No material dispute or response notices.</p>
+        ) : (
+          <ul>
+            {notices.map((notice) => (
+              <li key={notice.id}>
+                <strong>
+                  {notice.noticeType.toLowerCase().replaceAll("_", " ")}
+                </strong>
+                <span>{notice.message}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section
+        className="account-review-list"
+        aria-labelledby="corrections-heading"
+      >
+        <h2 id="corrections-heading">Correction and claim requests</h2>
+        {corrections.length === 0 ? (
+          <p>No correction requests.</p>
+        ) : (
+          <ul>
+            {corrections.map((correction) => (
+              <li key={correction.id}>
+                <strong>
+                  {correction.requestType.toLowerCase().replaceAll("_", " ")}
+                </strong>
+                <span>
+                  {correction.status.toLowerCase().replaceAll("_", " ")}
+                  {correction.resolution
+                    ? ` — ${correction.resolution.publicDecisionSummary}`
+                    : ""}
                 </span>
               </li>
             ))}

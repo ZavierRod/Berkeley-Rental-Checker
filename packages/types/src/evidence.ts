@@ -174,13 +174,13 @@ export const officialRecordsResponseSchema = z.object({
     timeline: z.array(publicOfficialRecordSchema),
     unknown: z.array(publicOfficialRecordSchema)
   }),
-  demoData: z.literal(true),
+  demoData: z.boolean(),
   propertyId: z.uuid()
 });
 
 export const rentRecordResponseSchema = z.object({
   data: publicRentRecordSchema.nullable(),
-  demoData: z.literal(true),
+  demoData: z.boolean(),
   propertyId: z.uuid(),
   unitId: z.uuid()
 });

@@ -2,6 +2,8 @@
 
 **Research date:** July 23, 2026
 
+**Narrow pilot approval update:** July 24, 2026
+
 **Decision owner:** Data Steward, with privacy/security/legal review where
 identified
 
@@ -16,6 +18,9 @@ bulk collection, storage, or republication.
 - **Approved for prototype:** The exact access method, fields, retention, and
   public use have no unresolved access-term question and have been approved by
   the accountable human owner.
+- **Pilot-scope approved:** The Product Owner approved an exact, smaller
+  field/property slice for the invite-only pilot; this does not satisfy
+  independent Data Steward, counsel, or production-release approval.
 - **Needs permission/review:** The source is potentially useful, but terms,
   privacy, field scope, cadence, or republication still requires confirmation.
 - **Unsuitable:** The source or access method is a poor fit for the stated use,
@@ -23,17 +28,28 @@ bulk collection, storage, or republication.
 - **Unknown:** Authoritative documentation was not found for a required
   question.
 
-No real source in this audit is marked **Approved for prototype**. That status
-requires the Data Steward and any named reviewer to approve an exact use. T10
-therefore may build source-agnostic infrastructure and fictional fixtures only.
+ADR 0012 records Product Owner approval for two narrow factual source slices
+used by the ten-property, free, invite-only pilot manifest:
+
+- the Housing Element's historical renter-housing classification and
+  affordable-unit count; and
+- the Taxable Square Footage dataset's address components and APN.
+
+Only provenance accompanies those fields. Square footage, lot size,
+restriction term, names as current branding, rent, tenancy, ownership,
+management, condition, safety, and every later evidence domain remain
+unapproved. This product approval is not counsel approval or permission for a
+new automated adapter. Independent Data Steward and release review remain
+outstanding.
 
 ## Executive decision
 
 | Candidate                                              | Status                  | Automated access now? | Public republication now?                  |
 | ------------------------------------------------------ | ----------------------- | --------------------- | ------------------------------------------ |
+| Berkeley Housing Element, Table A-1 factual slice      | Pilot-scope approved    | No; manual facts only | Classification/count + provenance only     |
 | Berkeley Rent Board unit lookup                        | Needs permission/review | No                    | No                                         |
 | Berkeley Rent Board reports and aggregate publications | Needs permission/review | No                    | Link only                                  |
-| City Open Data: Taxable Square Footage                 | Needs permission/review | No                    | No                                         |
+| City Open Data: Taxable Square Footage                 | Pilot-scope approved    | Bounded read queries  | Address/APN + provenance only              |
 | City Open Data: Parcels                                | Needs permission/review | No                    | No                                         |
 | City Open Data: Business Licenses                      | Needs permission/review | No                    | No                                         |
 | BuildingEye / Permits Online                           | Needs permission/review | No                    | No                                         |
@@ -48,11 +64,10 @@ therefore may build source-agnostic infrastructure and fictional fixtures only.
 “Link only” means the product may maintain a normal link to the official page.
 It does not mean the linked data may be copied into a report.
 
-## Safest useful first integration
+## Approved narrow pilot source use
 
-The recommended first real integration, **after written confirmation**, is the
-City of Berkeley Open Data **Taxable Square Footage** dataset through its
-documented Socrata read API:
+The ten-property manifest uses bounded reads from the City of Berkeley Open
+Data **Taxable Square Footage** dataset as an identity cross-check:
 
 - It contains a small, bounded set of non-person fields: APN, address
   components, taxable building square footage, and lot square footage.
@@ -62,18 +77,20 @@ documented Socrata read API:
 - The City says Open Data Portal data may be downloaded, reused, and
   redistributed without restriction, and Socrata exposes a documented API.
 - The individual dataset metadata nevertheless says its license is
-  “unspecified.” That conflict must be resolved with the dataset owner or City
-  Open Data contact before approval.
+  “unspecified.” ADR 0012 records the Product Owner's decision to rely on the
+  City's explicit portal-wide unrestricted-reuse statement for address/APN
+  facts in this invite-only cohort. Counsel approval remains a separate launch
+  gate.
 - Its observed “data last updated” date was September 18, 2025, so it must not
   be represented as current building-condition or ownership information.
 
-The first integration should retain only APN, normalized address fields,
-taxable building square footage, lot square footage, source dataset ID,
-retrieval time, source update time, and parser version. It should show
-“City-reported taxable square footage,” not generic building size. Raw
-snapshots should remain disabled until retention is confirmed.
+The approved field slice retains only APN, normalized address, source dataset
+ID, retrieval date, source update date, and field-set version. Taxable building
+square footage and lot square footage are explicitly excluded. Raw snapshots
+remain disabled.
 
-Before implementation, obtain written answers to:
+Before expanding or adding an automated production adapter, obtain written
+answers to:
 
 1. Does the portal-wide reuse statement control when the dataset page says
    “license unspecified”?
@@ -84,10 +101,31 @@ Before implementation, obtain written answers to:
    displayed with attribution?
 5. May raw API responses be retained, and for how long?
 
-If those answers are not obtained, keep the source disabled. Do not silently
-fall back to browser scraping.
+If those answers are not obtained, do not expand the field set, cadence, raw
+retention, or cohort. Do not silently fall back to browser scraping.
 
 ## Candidate audits
+
+### 0. Berkeley 2023-2031 Housing Element, Table A-1
+
+- **Owner / official URL:** City of Berkeley,
+  [adopted Housing Element](https://berkeleyca.gov/sites/default/files/documents/Berkeley_2023-2031%20Housing%20Element_02-17-2023v2_1.pdf).
+- **Status:** **Pilot-scope approved** for historical renter-housing
+  classification, affordable-unit count, and provenance on the ten ADR 0012
+  properties only.
+- **Access:** Manual extraction from Appendix A, Table A-1. No automated PDF
+  scraping or scheduled retrieval is approved.
+- **Freshness:** Adopted 2023-01-18 and amended 2023-02-17. Every displayed
+  classification/count must be labeled as a 2023 Housing Element fact.
+- **Retention:** Store only normalized approved facts and provenance. Do not
+  retain the raw PDF as production data.
+- **Corrections:** City affordable-housing contact and a newly adopted/amended
+  Housing Element. Never silently overwrite the source version.
+- **Excluded meaning:** The table does not prove current vacancy, current
+  affordability, current branding, rent, Rent Board coverage, management,
+  ownership, condition, code history, or safety.
+- **Decision:** Approved only through the exact field/property allowlist in
+  ADR 0012 and `config/pilot-data-manifest.json`.
 
 ### 1. Berkeley Rent Board unit lookup
 
@@ -180,6 +218,8 @@ fall back to browser scraping.
 #### 3a. Taxable Square Footage (`9a47-nj4i`)
 
 - **Official dataset:** [Taxable Square Footage](https://data.cityofberkeley.info/City-Government/Taxable-Square-Footage/9a47-nj4i).
+- **Status:** **Pilot-scope approved** for address components, APN, and
+  provenance on the exact ten ADR 0012 properties only.
 - **Fields:** APN; street number, direction, name, unit/fraction; taxable
   building square footage; lot square footage.
 - **Scope / meaning:** Parcel/address tax-assessment inputs. Taxable square
@@ -188,8 +228,9 @@ fall back to browser scraping.
 - **Freshness observed:** Data and metadata last updated September 18, 2025.
   Cadence is not stated.
 - **Dataset license:** “Unspecified,” despite the portal-wide reuse statement.
-- **Decision:** Recommended first integration only after the five confirmations
-  in the recommendation section.
+- **Decision:** The bounded identity slice is approved for the invite-only
+  manifest. Square-footage fields, expansion, bulk access, raw retention, and a
+  scheduled production adapter still require the confirmations above.
 
 #### 3b. Parcels (`bhxd-e6up`)
 

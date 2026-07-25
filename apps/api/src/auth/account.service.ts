@@ -9,15 +9,21 @@ import {
 } from "@repo/types";
 
 import { ReviewsService } from "../reviews/reviews.service.js";
+import { SavesSharesService } from "../decision-support/saves-shares.service.js";
+import { CorrectionsService } from "../corrections/corrections.service.js";
 import { VerificationsService } from "../verifications/verifications.service.js";
 
 @Injectable()
 export class AccountService {
   constructor(
+    @Inject(CorrectionsService)
+    private readonly corrections: CorrectionsService,
     @Inject(VerificationsService)
     private readonly verifications: VerificationsService,
     @Inject(ReviewsService)
-    private readonly reviews: ReviewsService
+    private readonly reviews: ReviewsService,
+    @Inject(SavesSharesService)
+    private readonly savesShares: SavesSharesService
   ) {}
 
   async profile(userId: string) {
@@ -60,7 +66,18 @@ export class AccountService {
         userId
       }
     });
-    const [user, privateExperiences, verificationMetadata] = await Promise.all([
+    const [
+      user,
+      privateExperiences,
+      privateCorrections,
+      verificationMetadata,
+      privateSavedProperties,
+      reportShares,
+      privateTourChecklists,
+      notices,
+      organizationClaims,
+      ownerResponses
+    ] = await Promise.all([
       prisma.user.findUniqueOrThrow({
         include: {
           accountAuditEvents: { orderBy: { createdAt: "asc" } },
@@ -70,9 +87,29 @@ export class AccountService {
         where: { id: userId }
       }),
       this.reviews.list(userId),
+      this.corrections.mine(userId),
       prisma.tenancyVerification.findMany({
         orderBy: { createdAt: "asc" },
         where: { review: { userId } }
+      }),
+      this.savesShares.list(userId),
+      this.savesShares.shares(userId),
+      prisma.tourChecklist.findMany({
+        include: { items: { orderBy: { sortOrder: "asc" } } },
+        orderBy: { updatedAt: "asc" },
+        where: { userId }
+      }),
+      prisma.userNotice.findMany({
+        orderBy: { createdAt: "asc" },
+        where: { userId }
+      }),
+      prisma.organizationClaim.findMany({
+        orderBy: { createdAt: "asc" },
+        where: { userId }
+      }),
+      prisma.ownerResponse.findMany({
+        orderBy: { createdAt: "asc" },
+        where: { authorUserId: userId }
       })
     ]);
     return accountExportSchema.parse({
@@ -82,6 +119,33 @@ export class AccountService {
       })),
       exportedAt: new Date().toISOString(),
       privateExperiences: privateExperiences.reviews,
+      privateCorrections: privateCorrections.corrections,
+      privateSavedProperties: privateSavedProperties.savedProperties,
+      privateTourChecklists: privateTourChecklists.map((checklist) => ({
+        id: checklist.id,
+        items: checklist.items,
+        propertyId: checklist.propertyId,
+        unitId: checklist.unitId,
+        updatedAt: checklist.updatedAt.toISOString()
+      })),
+      notices: notices.map((notice) => ({
+        createdAt: notice.createdAt.toISOString(),
+        message: notice.message,
+        noticeType: notice.noticeType,
+        readAt: notice.readAt?.toISOString() ?? null
+      })),
+      organizationClaims: organizationClaims.map((claim) => ({
+        createdAt: claim.createdAt.toISOString(),
+        organizationId: claim.organizationId,
+        revokedAt: claim.revokedAt?.toISOString() ?? null,
+        status: claim.status
+      })),
+      ownerResponses: ownerResponses.map((response) => ({
+        body: response.body,
+        createdAt: response.createdAt.toISOString(),
+        publicBody: response.publicBody,
+        status: response.status
+      })),
       profile: user.profile,
       sessions: user.sessions.map((session) => ({
         createdAt: session.createdAt.toISOString(),
@@ -90,6 +154,7 @@ export class AccountService {
         lastUsedAt: session.lastUsedAt.toISOString(),
         revokedAt: session.revokedAt?.toISOString() ?? null
       })),
+      reportShares: reportShares.shares,
       verificationMetadata: verificationMetadata.map((verification) => ({
         byteSize: verification.byteSize,
         contentType: verification.contentType,
@@ -120,7 +185,28 @@ export class AccountService {
       userId,
       deletedAt
     );
+    const deletedCorrectionEvidence =
+      await this.corrections.deleteEvidenceForUser(userId, deletedAt);
+    const minimizedCorrections =
+      await this.corrections.minimizeForDeletedUser(userId);
     await prisma.$transaction(async (transaction) => {
+      await transaction.publicReportShare.deleteMany({ where: { userId } });
+      await transaction.savedProperty.deleteMany({ where: { userId } });
+      await transaction.tourChecklist.deleteMany({ where: { userId } });
+      await transaction.userNotice.deleteMany({ where: { userId } });
+      await transaction.organizationClaim.updateMany({
+        data: { revokedAt: deletedAt, status: "REVOKED" },
+        where: { revokedAt: null, userId }
+      });
+      await transaction.ownerResponse.updateMany({
+        data: {
+          body: "Removed after account deletion.",
+          publicBody: null,
+          removedAt: deletedAt,
+          status: "REMOVED"
+        },
+        where: { authorUserId: userId }
+      });
       await transaction.authenticationIdentity.deleteMany({
         where: { userId }
       });
@@ -144,8 +230,13 @@ export class AccountService {
           actor: "account-owner",
           metadata: {
             credentialsRemoved: true,
+            privateCorrectionEvidenceRemoved: deletedCorrectionEvidence,
+            privateCorrectionsMinimized: minimizedCorrections,
+            privateSavedPropertiesRemoved: true,
+            privateTourChecklistsRemoved: true,
             privateVerificationObjectsRemoved: deletedVerifications,
-            profileRemoved: true
+            profileRemoved: true,
+            publicShareLinksRevokedAndRemoved: true
           },
           userId
         }

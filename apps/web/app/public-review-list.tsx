@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
 import { publicReviewListSchema, type PublicVerifiedReview } from "@repo/types";
@@ -97,6 +98,12 @@ function PublicReviewCard({ review }: { review: PublicVerifiedReview }) {
   return (
     <article>
       <EvidenceLabel tone="status">{review.verificationLabel}</EvidenceLabel>
+      {review.underReview ? (
+        <p className="under-review-inline" role="status">
+          <strong>Under review:</strong> a material dispute is being assessed.
+          The review remains visible while evidence is reviewed.
+        </p>
+      ) : null}
       <h3>{review.anonymousDisplayName}</h3>
       <p>
         {review.scope.toLowerCase()} experience ·{" "}
@@ -133,6 +140,43 @@ function PublicReviewCard({ review }: { review: PublicVerifiedReview }) {
           new Date(review.publishedAt)
         )}
       </small>
+      {review.materialChanges.length > 0 ? (
+        <details>
+          <summary>Material change history</summary>
+          <ul>
+            {review.materialChanges.map((change) => (
+              <li key={change.id}>
+                {change.targetLabel}: {change.summary}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      {review.ownerResponse ? (
+        <aside className="owner-response">
+          <EvidenceLabel tone="confidence">
+            {review.ownerResponse.label}
+          </EvidenceLabel>
+          <p>{review.ownerResponse.body}</p>
+          <small>
+            Published{" "}
+            {new Intl.DateTimeFormat("en-US", {
+              dateStyle: "medium"
+            }).format(new Date(review.ownerResponse.publishedAt))}
+          </small>
+          <p>
+            This moderated response adds context. It does not change the tenant
+            account or rating.
+          </p>
+        </aside>
+      ) : null}
+      {review.organization ? (
+        <p>
+          <Link href={`/reviews/${review.id}/respond`}>
+            Verified representative response or private dispute
+          </Link>
+        </p>
+      ) : null}
       {reported ? (
         <p role="status">Report received for moderator review.</p>
       ) : null}
