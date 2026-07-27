@@ -13,3 +13,7 @@ _tmp_*
 .pytest_cache/
 __pycache__/
 *.py[cod]
+
+# Local public-records working copies. These may contain real owner, manager,
+# address, or other person-linked data and must never be committed.
+data/private-intake/

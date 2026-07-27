@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "requestNumber": "26-2160",
+  "createdOn": "2026-07-27",
+  "status": "PRIVATE_RESEARCH_ONLY",
+  "localDirectory": "data/private-intake/dr-02-26-2160/",
+  "restrictions": [
+    "Do not commit, force-add, upload, publish, serve, or ingest these derivatives.",
+    "Owner, business, manager, APN, unit, and address fields may still identify people or properties.",
+    "Do not use these derivatives for public display, landlord ranking, or production ingestion without source-specific approval."
+  ],
+  "datasets": [
+    {
+      "sourceFile": "UnitHistory_ 2026 Database Export.xlsx",
+      "sourceSheet": "Tenants",
+      "sourceSha256": "d9477697515cb33934f42ed53c8b3758ee4469eb4e0dc4747602df3a48e1b743",
+      "derivativeFile": "rent-board-unit-history-privacy-filtered.csv",
+      "derivativeSha256": "0d1ceff5a8fd50d7fb7a397679a765eb2507a8445d4ea33e3593237882106335",
+      "dataRows": 112353,
+      "retainedColumns": [
+        "APN Number",
+        "Unit Name",
+        "Address",
+        "Unit Regulation Type"
+      ],
+      "removedColumns": [
+        "Initial Rent",
+        "Rent Ceiling",
+        "Reason",
+        "End Reason",
+        "Start Date Of Tenancy"
+      ],
+      "verification": "Exact retained-column projection of the source"
+    },
+    {
+      "sourceFile": "2026-07-13 Unit Full Details.xlsx",
+      "sourceSheet": "UNITFULLDETAILSREPORT",
+      "sourceSha256": "a36887ed2bbd943b07faf3f1033e6fe075ca616ad98b2519529942c992f49ec6",
+      "derivativeFile": "rent-board-unit-full-details-privacy-filtered.csv",
+      "derivativeSha256": "7673b040272f40ffc202a4f1d004289cf84242ac75547ab4012a76aa8142d0eb",
+      "dataRows": 41279,
+      "retainedColumns": [
+        "APN",
+        "Registration Status",
+        "Master Property Address",
+        "House Number",
+        "Street Name",
+        "Street Type Cd",
+        "City",
+        "State",
+        "Zip",
+        "Unit Designation",
+        "Unit Status Code",
+        "Unit Fee Status",
+        "Type of Coverage",
+        "Number of total units on the property",
+        "Number of exempt units on the property",
+        "Owner Name",
+        "Primary Owner Business Name",
+        "Manager Name"
+      ],
+      "removedColumns": [
+        "Unit Address",
+        "Occupant Type",
+        "Number of Bedrooms",
+        "Tenancy start date",
+        "Starting Rent",
+        "Current Rent",
+        "Rent Ceiling",
+        "Housing Services",
+        "Type of Subsidy",
+        "Gov Subsidized",
+        "Bill Contact",
+        "All Tenant 1-12 name, email, contact, and preferred-language columns"
+      ],
+      "verification": "Exact retained-column projection of the source"
+    }
+  ],
+  "derivedArtifacts": [
+    {
+      "buildVersion": "private-property-registry-v1",
+      "derivativeFile": "rent-board-property-registry-private.csv",
+      "derivativeSha256": "6219ac28ffa0ea2a37a14e0e46d7033221f33e34dc7a0febc9619401d088f157",
+      "dataRows": 11618,
+      "columns": 28,
+      "derivedFrom": [
+        "rent-board-unit-history-privacy-filtered.csv",
+        "rent-board-unit-full-details-privacy-filtered.csv"
+      ],
+      "status": "PRIVATE_RESEARCH_ONLY",
+      "verification": "Deterministic APN-keyed build with aggregate QA report"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "buildVersion": "private-property-registry-v1",
+  "inputs": {
+    "unitFullDetails": {
+      "columns": 18,
+      "fileName": "rent-board-unit-full-details-privacy-filtered.csv",
+      "rows": 41279,
+      "sha256": "7673b040272f40ffc202a4f1d004289cf84242ac75547ab4012a76aa8142d0eb"
+    },
+    "unitHistory": {
+      "columns": 4,
+      "fileName": "rent-board-unit-history-privacy-filtered.csv",
+      "rows": 112353,
+      "sha256": "0d1ceff5a8fd50d7fb7a397679a765eb2507a8445d4ea33e3593237882106335"
+    }
+  },
+  "metrics": {
+    "addressStatus": {
+      "CONSISTENT": 11618
+    },
+    "blankUnitDesignationRows": 5933,
+    "duplicateNormalizedUnitDesignationRows": 2803,
+    "historyOnlyProperties": 15,
+    "historyProperties": 11553,
+    "historyPropertiesMatchedToCurrentRegistry": 11538,
+    "managerLabelStatus": {
+      "MISSING": 44,
+      "SINGLE_SOURCE_REPORTED_LABEL": 11574
+    },
+    "ownerLabelStatus": {
+      "MISSING": 117,
+      "SINGLE_SOURCE_REPORTED_LABEL": 11501
+    },
+    "ownerBusinessRelationshipStatus": {
+      "BUSINESS_ONLY": 112,
+      "DISTINCT_SOURCE_LABELS_REQUIRE_CITY_DEFINITION": 2291,
+      "MISSING_BOTH": 5,
+      "OWNER_ONLY": 8776,
+      "SAME_SOURCE_LABEL": 434
+    },
+    "primaryOwnerBusinessLabelStatus": {
+      "MISSING": 8781,
+      "SINGLE_SOURCE_REPORTED_LABEL": 2837
+    },
+    "properties": 11618,
+    "propertiesRequiringPartyReview": 2291,
+    "propertiesWithUnitHistory": 11538,
+    "reportedExemptUnitsStatus": {
+      "CONFLICT_REVIEW_REQUIRED": 655,
+      "CONSISTENT": 10963
+    },
+    "reportedTotalUnitsStatus": {
+      "CONSISTENT": 11618
+    }
+  },
+  "output": {
+    "columns": 28,
+    "fileName": "rent-board-property-registry-private.csv",
+    "rows": 11618,
+    "sha256": "6219ac28ffa0ea2a37a14e0e46d7033221f33e34dc7a0febc9619401d088f157"
+  },
+  "requestNumber": "26-2160",
+  "schemaVersion": 1,
+  "status": "PRIVATE_RESEARCH_ONLY"
+}

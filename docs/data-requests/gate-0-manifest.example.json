@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "productionId": "FICTIONAL-EXAMPLE-ONLY",
+  "asOfDate": "2026-06-30",
+  "propertyKeyType": "apn",
+  "housingFindings": {
+    "file": "/replace/with/private/intake/path/housing-findings.csv",
+    "columns": {
+      "propertyKey": "apn",
+      "caseId": "case_id",
+      "findingId": "finding_id",
+      "seriousness": "severity",
+      "openedAt": "opened_at",
+      "clearedAt": "cleared_at"
+    }
+  },
+  "statusHistory": {
+    "file": "/replace/with/private/intake/path/status-history.csv",
+    "columns": {
+      "findingId": "finding_id",
+      "status": "status",
+      "effectiveAt": "effective_at"
+    }
+  },
+  "rentRegistry": {
+    "file": "/replace/with/private/intake/path/rent-registry.csv",
+    "columns": {
+      "propertyKey": "apn",
+      "unitCount": "registered_units",
+      "ownerName": "registered_owner",
+      "ownerEffectiveAt": "owner_effective_at"
+    }
+  }
+}
