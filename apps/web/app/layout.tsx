@@ -9,19 +9,22 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
   ),
-  title: "Berkeley Rental Check — Invite-only Pilot",
+  title: {
+    default: "Berkeley Landlord Watchlist — Fictional Preview",
+    template: "%s — Berkeley Landlord Watchlist"
+  },
   description:
-    "An invite-only Berkeley rental research pilot with explicit source scope and missing-data labels.",
+    "A fictional, evidence-first preview of a Berkeley landlord Watchlist and its underlying property research experience.",
   openGraph: {
-    title: "Berkeley Rental Check — Invite-only Pilot",
+    title: "Berkeley Landlord Watchlist — Fictional Preview",
     description:
-      "A limited rental due-diligence pilot with transparent evidence labels.",
+      "See how a transparent Berkeley landlord Watchlist could connect rankings to official property evidence.",
     images: [
       {
-        alt: "Abstract fictional rental research documents on a paper map",
-        height: 660,
-        url: "/fictional-demo-social.jpg",
-        width: 1200
+        alt: "Fictional Preview — Berkeley Landlord Watchlist, rankings connected to evidence",
+        height: 909,
+        url: "/watchlist-social.png",
+        width: 1731
       }
     ],
     type: "website"
@@ -29,6 +32,13 @@ export const metadata: Metadata = {
   robots: {
     follow: false,
     index: false
+  },
+  twitter: {
+    card: "summary_large_image",
+    description:
+      "See how a transparent Berkeley landlord Watchlist could connect rankings to official property evidence.",
+    images: ["/watchlist-social.png"],
+    title: "Berkeley Landlord Watchlist — Fictional Preview"
   }
 };
 
@@ -46,9 +56,9 @@ export default function RootLayout({
         </div>
         <footer className="site-footer">
           <p>
-            Independent invite-only pilot. Includes clearly labeled fictional
-            demos and limited City-sourced facts. Not affiliated with or
-            endorsed by UC Berkeley.
+            Independent research prototype. The public Watchlist preview uses
+            invented landlords, addresses, findings, and rankings. Not
+            affiliated with or endorsed by the City of Berkeley or UC Berkeley.
           </p>
           <nav aria-label="Legal and trust">
             <Link href="/terms">Terms</Link>
@@ -57,6 +67,7 @@ export default function RootLayout({
             <Link href="/review-policy">Review policy</Link>
             <Link href="/corrections">Corrections</Link>
             <Link href="/methodology/evidence-summary">Methodology</Link>
+            <Link href="/methodology/watchlist">Watchlist method</Link>
           </nav>
         </footer>
       </body>

@@ -526,6 +526,12 @@ source versions.
 **Exit:** The complete experience works with conspicuously fictional data and
 cannot be mistaken for a real ranking.
 
+**Current progress (2026-07-27):** The fictional Watchlist-first landing page,
+searchable landlord table, landlord details, building catalog, methodology,
+and link to the existing property research report are implemented. All names,
+addresses, findings, and results are invented and kept separate from the
+private Rent Board registry. See `docs/fictional-watchlist-preview.md`.
+
 ### Phase W3 — Build the governed pipeline
 
 - Add versioned adapters for approved exports.

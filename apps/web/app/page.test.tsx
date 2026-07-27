@@ -1,56 +1,47 @@
-import React from "react";
-
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import React from "react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import HomePage from "./page";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: vi.fn()
-  })
-}));
-
 afterEach(cleanup);
 
-describe("fictional report prototype", () => {
-  it("labels the demo and separates critical evidence states", () => {
+describe("fictional Watchlist-first landing page", () => {
+  it("makes the fictional status and publication boundary unmistakable", () => {
     render(<HomePage />);
 
     expect(
       screen.getByText(
-        /every address, person, record, and review below is invented/i
+        /every landlord, address, finding, and ranking is invented/i
       )
     ).toBeTruthy();
-    expect(screen.getAllByText("Official record").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Tenant report").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Owner response").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Platform summary").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Possible match").length).toBeGreaterThan(0);
-    expect(screen.getByText("Active")).toBeTruthy();
-    expect(screen.getByText("Resolved")).toBeTruthy();
-    expect(screen.getByText("Status unknown")).toBeTruthy();
-    expect(screen.getByText("Correction under review")).toBeTruthy();
+    expect(
+      screen.getByText(/this edition is entirely fictional/i)
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        name: /a landlord watchlist, built from evidence/i
+      })
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/real names stay private until official data/i)
+    ).toBeTruthy();
   });
 
-  it("changes only unit-scoped facts when the unit switches", async () => {
-    const user = userEvent.setup();
+  it("connects the ranking preview to methodology and property research", () => {
     render(<HomePage />);
 
-    expect(screen.getByText("2 bedrooms")).toBeTruthy();
-    expect(screen.getByText("Covered rent coverage")).toBeTruthy();
-    const buildingRecord = screen.getByText(
-      "Exterior stair inspection follow-up"
-    );
-
-    await user.click(screen.getByRole("button", { name: "Unit 3B" }));
-
-    expect(screen.getByText("Studio")).toBeTruthy();
-    expect(screen.getByText("Unclear rent coverage")).toBeTruthy();
-    expect(screen.queryByText("2 bedrooms")).toBeNull();
-    expect(screen.getByText("Exterior stair inspection follow-up")).toBe(
-      buildingRecord
-    );
+    expect(
+      screen.getByRole("link", { name: /explore the fictional ranking/i })
+    ).toHaveAttribute("href", "/watchlist");
+    expect(
+      screen.getByRole("link", { name: /see how it would work/i })
+    ).toHaveAttribute("href", "/methodology/watchlist");
+    expect(
+      screen.getByRole("link", {
+        name: /open the fictional property report/i
+      })
+    ).toHaveAttribute("href", "/research-demo");
+    expect(screen.getByText("Telegraph Demo Holdings")).toBeTruthy();
   });
 });

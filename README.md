@@ -92,6 +92,8 @@ documented in `docs/property-api.md`, with a machine-readable contract in
 `docs/api/openapi.yaml`. The current official-source research gate is in
 `docs/data-sources.md`; the fictional adapter and strict approved-cohort
 manifest import boundaries are documented in `docs/ingestion-framework.md`.
+The fictional Berkeley Landlord Watchlist preview and its route, fixture, and
+safety boundaries are documented in `docs/fictional-watchlist-preview.md`.
 The fictional official-record and unit-scoped rent slices are documented in
 `docs/official-and-rent-records.md`.
 The T25 threat/privacy audit is in `docs/security-privacy-audit.md`; T26
