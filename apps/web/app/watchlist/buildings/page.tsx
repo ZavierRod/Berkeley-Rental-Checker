@@ -32,7 +32,15 @@ export default function WatchlistBuildingsPage() {
               <div className="watchlist-building-icon">
                 <Building2 aria-hidden="true" />
               </div>
-              <p>{building.neighborhood}</p>
+              <p>
+                <Link
+                  href={`/watchlist/neighborhoods/${building.neighborhood
+                    .toLowerCase()
+                    .replaceAll(" ", "-")}`}
+                >
+                  {building.neighborhood}
+                </Link>
+              </p>
               <h2>{building.address}</h2>
               <dl>
                 <div>

@@ -22,9 +22,9 @@ export const metadata: Metadata = {
     images: [
       {
         alt: "Fictional Preview — Berkeley Landlord Watchlist, rankings connected to evidence",
-        height: 909,
-        url: "/watchlist-social.png",
-        width: 1731
+        height: 630,
+        url: "/watchlist-social.webp",
+        width: 1200
       }
     ],
     type: "website"
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     description:
       "See how a transparent Berkeley landlord Watchlist could connect rankings to official property evidence.",
-    images: ["/watchlist-social.png"],
+    images: ["/watchlist-social.webp"],
     title: "Berkeley Landlord Watchlist — Fictional Preview"
   }
 };

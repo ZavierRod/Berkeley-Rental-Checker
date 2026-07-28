@@ -1,4 +1,10 @@
-import { Building2, ListOrdered, Microscope } from "lucide-react";
+import {
+  Building2,
+  ListOrdered,
+  Map,
+  MapPinned,
+  Microscope
+} from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
@@ -29,6 +35,14 @@ export function WatchlistHeader() {
           <Link href="/watchlist/buildings">
             <Building2 aria-hidden="true" />
             Buildings
+          </Link>
+          <Link href="/watchlist/neighborhoods">
+            <MapPinned aria-hidden="true" />
+            Neighborhoods
+          </Link>
+          <Link href="/watchlist/map">
+            <Map aria-hidden="true" />
+            Map
           </Link>
           <Link href="/methodology/watchlist">
             <Microscope aria-hidden="true" />

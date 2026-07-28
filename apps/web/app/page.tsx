@@ -4,6 +4,7 @@ import {
   Database,
   FileSearch,
   ListOrdered,
+  MapPinned,
   Scale,
   ShieldAlert
 } from "lucide-react";
@@ -198,6 +199,28 @@ export default function HomePage() {
               </p>
             </li>
           </ol>
+        </section>
+
+        <section className="watchlist-place-section">
+          <div>
+            <MapPinned aria-hidden="true" />
+            <p className="watchlist-kicker">Explore by place</p>
+            <h2>See how citywide results break down by neighborhood.</h2>
+            <p>
+              Browse fictional area summaries or use the accessible schematic
+              map to move from place to building to landlord evidence.
+            </p>
+          </div>
+          <div className="watchlist-place-actions">
+            <Link href="/watchlist/neighborhoods">
+              Browse neighborhoods
+              <ArrowRight aria-hidden="true" />
+            </Link>
+            <Link href="/watchlist/map">
+              Open the fictional map
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </div>
         </section>
 
         <section className="watchlist-building-cta">

@@ -4,6 +4,10 @@ export type FictionalWatchlistBuilding = {
   id: string;
   immediatelySeriousFindings: number;
   landlordId: string;
+  mapPosition: {
+    x: number;
+    y: number;
+  };
   neighborhood: string;
   seriousFindings: number;
   units: number;
@@ -22,6 +26,21 @@ export type FictionalWatchlistLandlord = {
   trend: readonly number[];
 };
 
+export type FictionalWatchlistBuildingWithLandlord =
+  FictionalWatchlistBuilding & {
+    landlord: FictionalWatchlistLandlord | null;
+  };
+
+export type FictionalWatchlistNeighborhood = {
+  averageOpenFindings: number;
+  buildings: FictionalWatchlistBuildingWithLandlord[];
+  description: string;
+  id: string;
+  landlords: FictionalWatchlistLandlord[];
+  name: string;
+  representedUnits: number;
+};
+
 const buildings: FictionalWatchlistBuilding[] = [
   {
     address: "100 Demo Way",
@@ -29,6 +48,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "demo-way-100",
     immediatelySeriousFindings: 18,
     landlordId: "telegraph-demo-holdings",
+    mapPosition: { x: 56, y: 61 },
     neighborhood: "Southside",
     seriousFindings: 27,
     units: 18
@@ -39,6 +59,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "sample-street-2200",
     immediatelySeriousFindings: 14,
     landlordId: "telegraph-demo-holdings",
+    mapPosition: { x: 46, y: 42 },
     neighborhood: "Downtown",
     seriousFindings: 24,
     units: 16
@@ -49,6 +70,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "fictional-court-55",
     immediatelySeriousFindings: 12,
     landlordId: "telegraph-demo-holdings",
+    mapPosition: { x: 62, y: 67 },
     neighborhood: "Southside",
     seriousFindings: 19,
     units: 14
@@ -59,6 +81,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "placeholder-place-18",
     immediatelySeriousFindings: 9,
     landlordId: "telegraph-demo-holdings",
+    mapPosition: { x: 40, y: 47 },
     neighborhood: "Downtown",
     seriousFindings: 17,
     units: 20
@@ -69,6 +92,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "example-avenue-400",
     immediatelySeriousFindings: 7,
     landlordId: "telegraph-demo-holdings",
+    mapPosition: { x: 52, y: 70 },
     neighborhood: "Southside",
     seriousFindings: 12,
     units: 15
@@ -79,6 +103,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "test-garden-12",
     immediatelySeriousFindings: 11,
     landlordId: "campanile-sample-properties",
+    mapPosition: { x: 62, y: 27 },
     neighborhood: "Northside",
     seriousFindings: 21,
     units: 20
@@ -89,6 +114,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "prototype-road-88",
     immediatelySeriousFindings: 10,
     landlordId: "campanile-sample-properties",
+    mapPosition: { x: 67, y: 77 },
     neighborhood: "Elmwood",
     seriousFindings: 18,
     units: 18
@@ -99,6 +125,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "demo-lane-2400",
     immediatelySeriousFindings: 8,
     landlordId: "campanile-sample-properties",
+    mapPosition: { x: 70, y: 33 },
     neighborhood: "Northside",
     seriousFindings: 16,
     units: 22
@@ -109,6 +136,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "example-crescent-7",
     immediatelySeriousFindings: 7,
     landlordId: "campanile-sample-properties",
+    mapPosition: { x: 74, y: 82 },
     neighborhood: "Elmwood",
     seriousFindings: 14,
     units: 12
@@ -119,6 +147,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "sample-circle-303",
     immediatelySeriousFindings: 10,
     landlordId: "north-shattuck-fictional-homes",
+    mapPosition: { x: 49, y: 21 },
     neighborhood: "North Berkeley",
     seriousFindings: 18,
     units: 16
@@ -129,6 +158,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "mockup-mews-90",
     immediatelySeriousFindings: 8,
     landlordId: "north-shattuck-fictional-homes",
+    mapPosition: { x: 43, y: 27 },
     neighborhood: "North Berkeley",
     seriousFindings: 15,
     units: 14
@@ -139,6 +169,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "test-terrace-1600",
     immediatelySeriousFindings: 6,
     landlordId: "north-shattuck-fictional-homes",
+    mapPosition: { x: 22, y: 36 },
     neighborhood: "West Berkeley",
     seriousFindings: 13,
     units: 18
@@ -149,6 +180,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "fictional-row-44",
     immediatelySeriousFindings: 9,
     landlordId: "ohlone-test-residential",
+    mapPosition: { x: 18, y: 49 },
     neighborhood: "West Berkeley",
     seriousFindings: 16,
     units: 14
@@ -159,6 +191,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "demo-boulevard-725",
     immediatelySeriousFindings: 7,
     landlordId: "ohlone-test-residential",
+    mapPosition: { x: 34, y: 50 },
     neighborhood: "Central Berkeley",
     seriousFindings: 14,
     units: 20
@@ -169,6 +202,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "sample-steps-11",
     immediatelySeriousFindings: 6,
     landlordId: "ohlone-test-residential",
+    mapPosition: { x: 31, y: 58 },
     neighborhood: "Central Berkeley",
     seriousFindings: 12,
     units: 13
@@ -179,6 +213,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "placeholder-path-500",
     immediatelySeriousFindings: 7,
     landlordId: "strawberry-creek-demo",
+    mapPosition: { x: 34, y: 72 },
     neighborhood: "South Berkeley",
     seriousFindings: 13,
     units: 17
@@ -189,6 +224,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "prototype-plaza-66",
     immediatelySeriousFindings: 6,
     landlordId: "strawberry-creek-demo",
+    mapPosition: { x: 41, y: 78 },
     neighborhood: "South Berkeley",
     seriousFindings: 12,
     units: 15
@@ -199,6 +235,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "invented-alley-9",
     immediatelySeriousFindings: 4,
     landlordId: "strawberry-creek-demo",
+    mapPosition: { x: 28, y: 82 },
     neighborhood: "South Berkeley",
     seriousFindings: 9,
     units: 11
@@ -209,6 +246,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "example-esplanade-2750",
     immediatelySeriousFindings: 6,
     landlordId: "ashby-fictional-partners",
+    mapPosition: { x: 48, y: 86 },
     neighborhood: "South Berkeley",
     seriousFindings: 12,
     units: 16
@@ -219,6 +257,7 @@ const buildings: FictionalWatchlistBuilding[] = [
     id: "demo-drive-31",
     immediatelySeriousFindings: 5,
     landlordId: "ashby-fictional-partners",
+    mapPosition: { x: 79, y: 89 },
     neighborhood: "Claremont",
     seriousFindings: 10,
     units: 12
@@ -293,7 +332,97 @@ export const fictionalWatchlistBuildings = buildings
         (landlord) => landlord.id === building.landlordId
       ) ?? null
   }))
-  .sort((left, right) => right.averageOpenFindings - left.averageOpenFindings);
+  .sort(
+    (left, right) => right.averageOpenFindings - left.averageOpenFindings
+  ) satisfies FictionalWatchlistBuildingWithLandlord[];
+
+const neighborhoodDefinitions = [
+  {
+    description:
+      "An invented cluster used to test how a dense, student-adjacent area could be summarized without implying real block-level conditions.",
+    id: "southside",
+    name: "Southside"
+  },
+  {
+    description:
+      "A demonstration of how a central, mixed-building area could connect neighborhood totals to individual evidence pages.",
+    id: "downtown",
+    name: "Downtown"
+  },
+  {
+    description:
+      "A fictional northern cluster that tests cross-portfolio comparisons and building-level drill-down.",
+    id: "northside",
+    name: "Northside"
+  },
+  {
+    description:
+      "An invented southeast cluster used to test a smaller neighborhood result and its accessible map alternative.",
+    id: "elmwood",
+    name: "Elmwood"
+  },
+  {
+    description:
+      "A fictional neighborhood grouping used to show how several buildings from one portfolio would be summarized.",
+    id: "north-berkeley",
+    name: "North Berkeley"
+  },
+  {
+    description:
+      "A demonstration cluster near the schematic's western edge, with no relationship to real parcels or addresses.",
+    id: "west-berkeley",
+    name: "West Berkeley"
+  },
+  {
+    description:
+      "An invented central grouping that exercises neighborhood navigation across multiple fictional buildings.",
+    id: "central-berkeley",
+    name: "Central Berkeley"
+  },
+  {
+    description:
+      "A fictional southern cluster used to test a neighborhood containing buildings from more than one invented portfolio.",
+    id: "south-berkeley",
+    name: "South Berkeley"
+  },
+  {
+    description:
+      "A single-building fictional area that demonstrates how the product handles a small neighborhood result.",
+    id: "claremont",
+    name: "Claremont"
+  }
+] as const;
+
+export const fictionalWatchlistNeighborhoods: FictionalWatchlistNeighborhood[] =
+  neighborhoodDefinitions.map((definition) => {
+    const neighborhoodBuildings = fictionalWatchlistBuildings.filter(
+      (building) => building.neighborhood === definition.name
+    );
+    const landlordIds = new Set(
+      neighborhoodBuildings.map((building) => building.landlordId)
+    );
+    const neighborhoodLandlords = fictionalWatchlistLandlords.filter(
+      (landlord) => landlordIds.has(landlord.id)
+    );
+
+    return {
+      ...definition,
+      averageOpenFindings: Number(
+        (
+          neighborhoodBuildings.reduce(
+            (total, building) => total + building.averageOpenFindings,
+            0
+          ) / neighborhoodBuildings.length
+        ).toFixed(1)
+      ),
+      buildings: neighborhoodBuildings,
+      landlords: neighborhoodLandlords,
+      representedUnits: neighborhoodBuildings.reduce(
+        (total, building) => total + building.units,
+        0
+      )
+    };
+  });
 
 export const fictionalWatchlistOverview = {
   averageOpenFindings: Number(
@@ -316,4 +445,10 @@ export const fictionalWatchlistOverview = {
 
 export function getFictionalWatchlistLandlord(id: string) {
   return fictionalWatchlistLandlords.find((landlord) => landlord.id === id);
+}
+
+export function getFictionalWatchlistNeighborhood(id: string) {
+  return fictionalWatchlistNeighborhoods.find(
+    (neighborhood) => neighborhood.id === id
+  );
 }

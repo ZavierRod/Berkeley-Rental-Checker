@@ -34,6 +34,9 @@ The preview answers product questions that do not require real names:
 | `/watchlist`                      | Searchable fictional landlord ranking        |
 | `/watchlist/landlord/:landlordId` | Fictional landlord and building detail       |
 | `/watchlist/buildings`            | All fictional qualifying buildings           |
+| `/watchlist/neighborhoods`        | Fictional neighborhood directory             |
+| `/watchlist/neighborhoods/:id`    | Fictional neighborhood and building detail   |
+| `/watchlist/map`                  | Schematic map and equivalent building list   |
 | `/methodology/watchlist`          | Calculation shape and publication gates      |
 | `/research-demo`                  | Preserved fictional property research report |
 | `/corrections`                    | Existing correction workflow preview         |
@@ -49,6 +52,10 @@ Every Watchlist route:
 - states that Berkeley has not supplied or approved the required Housing Code
   data;
 - avoids real names, APNs, addresses, and private-registry values;
+- uses invented percentage positions rather than real coordinates on the
+  schematic map;
+- describes familiar neighborhood names as nonofficial area labels rather than
+  parcel or legal boundaries;
 - keeps possible relationships out of portfolio totals;
 - distinguishes a ranking demonstration from a safety or legal conclusion; and
 - links to a methodology that leaves Berkeley weights and thresholds undecided.
@@ -66,6 +73,9 @@ The preview mirrors the most important structural elements of the NYC model:
 - represented-unit context;
 - average monthly open-finding context;
 - landlord-to-building navigation;
+- neighborhood summaries derived from the same building fixtures;
+- a selectable schematic map with a complete keyboard-accessible list
+  alternative;
 - an explicit methodology;
 - tenant action and property research paths; and
 - a frozen-edition mental model.
@@ -95,6 +105,10 @@ Automated tests cover:
 - navigation among ranking, methodology, and property research;
 - landlord-name and neighborhood filtering;
 - an accessible ranked table and filters;
+- complete one-to-one neighborhood coverage of every fictional building;
+- bounded invented map positions, map filtering, marker selection, and an
+  equivalent list control;
+- neighborhood-to-building-to-landlord navigation;
 - methodology language that leaves final weights undecided;
 - landlord detail metrics and explicit non-claims; and
 - preservation of the interactive property report at `/research-demo`.

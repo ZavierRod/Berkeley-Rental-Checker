@@ -2566,8 +2566,10 @@ footer p {
 
 .watchlist-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   width: min(1240px, calc(100% - 2rem));
   margin: 0 auto;
   padding: 1rem 0;
@@ -2611,9 +2613,13 @@ footer p {
 }
 
 .watchlist-header nav {
-  display: none;
+  display: flex;
+  order: 3;
+  width: 100%;
   align-items: center;
   gap: 0.35rem;
+  padding: 0.2rem 0 0.5rem;
+  overflow-x: auto;
 }
 
 .watchlist-header nav a {
@@ -2626,6 +2632,7 @@ footer p {
   font-size: 0.78rem;
   font-weight: 800;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .watchlist-header nav a:hover {
@@ -2638,7 +2645,7 @@ footer p {
 }
 
 .watchlist-header .watchlist-nav-action {
-  margin-left: 0.4rem;
+  margin-left: 0;
   background: var(--berkeley-blue);
   color: white;
 }
@@ -3304,6 +3311,10 @@ footer p {
   text-transform: uppercase;
 }
 
+.watchlist-building-grid article > p a {
+  text-underline-offset: 0.2em;
+}
+
 .watchlist-building-grid h2 {
   margin: 0;
   font-family: var(--font-heading);
@@ -3352,6 +3363,507 @@ footer p {
   margin-top: 1rem;
   color: var(--muted);
   font-size: 0.62rem;
+}
+
+.watchlist-place-section {
+  display: grid;
+  width: min(1240px, calc(100% - 2rem));
+  gap: 2rem;
+  margin: 5rem auto;
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  border: 1px solid var(--blue-dark);
+  background:
+    linear-gradient(135deg, rgb(159 209 255 / 58%), transparent 55%), white;
+}
+
+.watchlist-place-section > div:first-child > svg {
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 1.5rem;
+  color: var(--berkeley-blue);
+}
+
+.watchlist-place-section h2 {
+  max-width: 760px;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2.4rem, 5vw, 4.5rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.watchlist-place-section > div:first-child > p:last-child {
+  max-width: 650px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.watchlist-place-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.watchlist-place-actions a,
+.watchlist-neighborhood-actions > a {
+  display: inline-flex;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--berkeley-blue);
+  background: white;
+  color: var(--berkeley-blue);
+  font-size: 0.76rem;
+  font-weight: 850;
+  text-decoration: none;
+}
+
+.watchlist-place-actions a:first-child,
+.watchlist-neighborhood-actions > a {
+  background: var(--berkeley-blue);
+  color: white;
+}
+
+.watchlist-place-actions svg,
+.watchlist-neighborhood-actions svg {
+  width: 1rem;
+  flex: 0 0 auto;
+}
+
+.watchlist-neighborhood-actions {
+  display: grid;
+  gap: 1rem;
+  align-items: center;
+  margin: 1.5rem 0 2rem;
+  padding: 1rem;
+  border: solid var(--blue-dark);
+  border-width: 1px 0;
+}
+
+.watchlist-neighborhood-actions p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.watchlist-neighborhood-actions > a {
+  justify-self: start;
+}
+
+.watchlist-neighborhood-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.watchlist-neighborhood-grid > article {
+  display: grid;
+  padding: 1.25rem;
+  border: 1px solid var(--blue-dark);
+  background: white;
+}
+
+.watchlist-neighborhood-grid h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 500;
+}
+
+.watchlist-neighborhood-grid h2 a {
+  text-underline-offset: 0.22em;
+}
+
+.watchlist-neighborhood-grid article > p:not(.watchlist-kicker) {
+  min-height: 5rem;
+  margin: 0.8rem 0 1.4rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.watchlist-neighborhood-grid dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: solid var(--line);
+  border-width: 1px 0 0 1px;
+}
+
+.watchlist-neighborhood-grid dl div {
+  display: grid;
+  min-height: 6rem;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.5rem;
+  padding: 0.75rem;
+  border: solid var(--line);
+  border-width: 0 1px 1px 0;
+}
+
+.watchlist-neighborhood-grid dl svg {
+  grid-row: 1 / 3;
+  width: 1rem;
+  color: var(--berkeley-blue);
+}
+
+.watchlist-neighborhood-grid dt {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.watchlist-neighborhood-grid dd {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+}
+
+.watchlist-neighborhood-grid article > a:last-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  color: var(--berkeley-blue);
+  font-size: 0.76rem;
+  font-weight: 850;
+}
+
+.watchlist-neighborhood-grid article > a:last-child svg {
+  width: 1rem;
+}
+
+.watchlist-neighborhood-hero {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  border: 1px solid var(--blue-dark);
+  background: white;
+  box-shadow: 8px 8px 0 var(--blue-light);
+}
+
+.watchlist-neighborhood-hero h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(3.5rem, 8vw, 7rem);
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 0.9;
+}
+
+.watchlist-neighborhood-hero > div > p:last-child {
+  max-width: 700px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.watchlist-neighborhood-hero aside,
+.watchlist-map-safety-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-left: 4px solid var(--coral);
+  background: var(--gray-light);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.watchlist-neighborhood-hero aside svg,
+.watchlist-map-safety-note svg {
+  width: 1.2rem;
+  flex: 0 0 auto;
+  color: var(--coral);
+}
+
+.watchlist-neighborhood-hero aside p,
+.watchlist-map-safety-note p {
+  margin: 0;
+}
+
+.watchlist-map-experience {
+  margin-top: 2.5rem;
+}
+
+.watchlist-map-toolbar {
+  display: grid;
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.watchlist-map-toolbar h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.watchlist-map-toolbar label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.watchlist-map-toolbar select {
+  min-height: 2.9rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--blue-dark);
+  background: white;
+  color: var(--ink);
+}
+
+.watchlist-map-safety-note {
+  margin-bottom: 1rem;
+  background: white;
+}
+
+.watchlist-map-layout {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.watchlist-map-canvas {
+  position: relative;
+  min-height: 430px;
+  overflow: hidden;
+  border: 1px solid var(--blue-dark);
+  background:
+    linear-gradient(
+      32deg,
+      transparent 46%,
+      rgb(1 1 51 / 9%) 47% 48%,
+      transparent 49%
+    ),
+    linear-gradient(
+      102deg,
+      transparent 52%,
+      rgb(1 1 51 / 10%) 53% 54%,
+      transparent 55%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 38px,
+      rgb(0 74 174 / 8%) 39px 40px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 48px,
+      rgb(0 74 174 / 8%) 49px 50px
+    ),
+    #eef6ed;
+}
+
+.watchlist-map-water {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 10%;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 9px,
+      rgb(255 255 255 / 35%) 10px 11px
+    ),
+    var(--blue-light);
+}
+
+.watchlist-map-campus {
+  position: absolute;
+  top: 43%;
+  left: 58%;
+  width: 19%;
+  padding: 0.65rem;
+  transform: rotate(-8deg);
+  border: 1px dashed rgb(0 38 118 / 45%);
+  background: rgb(253 181 21 / 25%);
+  color: var(--berkeley-blue);
+  font-size: 0.58rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.watchlist-map-direction {
+  position: absolute;
+  z-index: 2;
+  color: rgb(1 1 51 / 62%);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.watchlist-map-direction--north {
+  top: 0.65rem;
+  left: 50%;
+}
+
+.watchlist-map-direction--west {
+  bottom: 0.65rem;
+  left: 0.7rem;
+  writing-mode: vertical-rl;
+}
+
+.watchlist-map-direction--east {
+  right: 0.7rem;
+  bottom: 0.65rem;
+  writing-mode: vertical-rl;
+}
+
+.watchlist-map-marker {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  width: 2.6rem;
+  min-height: 2.6rem;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: var(--berkeley-blue);
+  box-shadow: 0 0 0 2px var(--blue-dark);
+  color: white;
+  cursor: pointer;
+}
+
+.watchlist-map-marker:hover,
+.watchlist-map-marker[aria-pressed="true"] {
+  z-index: 4;
+  background: var(--coral);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.watchlist-map-marker span {
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+
+.watchlist-map-selection {
+  display: grid;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 1rem;
+  border: solid var(--blue-dark);
+  border-width: 0 1px 1px;
+  background: white;
+}
+
+.watchlist-map-selection p {
+  margin: 0 0 0.25rem;
+  color: var(--blue-medium);
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.watchlist-map-selection h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+}
+
+.watchlist-map-selection span {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.watchlist-map-selection > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--berkeley-blue);
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
+.watchlist-map-list {
+  border: 1px solid var(--blue-dark);
+  background: white;
+}
+
+.watchlist-map-list > div {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 1rem;
+  background: var(--blue-dark);
+  color: white;
+}
+
+.watchlist-map-list > div > svg {
+  width: 1.2rem;
+  flex: 0 0 auto;
+  color: var(--gold);
+}
+
+.watchlist-map-list .watchlist-kicker {
+  color: var(--blue-light);
+}
+
+.watchlist-map-list h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+}
+
+.watchlist-map-list ol {
+  max-height: 610px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.watchlist-map-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.watchlist-map-list button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+  padding: 0.85rem;
+  border: 0;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.watchlist-map-list button:hover,
+.watchlist-map-list button[aria-pressed="true"] {
+  background: #eef5ff;
+}
+
+.watchlist-map-list button > span {
+  grid-row: 1 / 3;
+  color: var(--berkeley-blue);
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+}
+
+.watchlist-map-list button strong {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+}
+
+.watchlist-map-list button small {
+  color: var(--muted);
+  font-size: 0.64rem;
 }
 
 .watchlist-landlord-hero {
@@ -3795,13 +4307,29 @@ footer p {
   .watchlist-method-comparison > div:last-child {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .watchlist-neighborhood-actions {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .watchlist-neighborhood-actions > a {
+    justify-self: end;
+  }
+
+  .watchlist-neighborhood-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .watchlist-map-toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.35fr);
+  }
+
+  .watchlist-map-selection {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 @media (min-width: 820px) {
-  .watchlist-header nav {
-    display: flex;
-  }
-
   .watchlist-home-hero {
     grid-template-columns: minmax(0, 1.65fr) minmax(20rem, 0.7fr);
   }
@@ -3836,6 +4364,20 @@ footer p {
   .watchlist-formula-section {
     grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.6fr);
   }
+
+  .watchlist-place-section,
+  .watchlist-neighborhood-hero {
+    grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 0.55fr);
+    align-items: end;
+  }
+
+  .watchlist-place-actions {
+    justify-content: flex-end;
+  }
+
+  .watchlist-neighborhood-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 1050px) {
@@ -3867,5 +4409,30 @@ footer p {
 
   .watchlist-filters > p {
     grid-column: auto;
+  }
+
+  .watchlist-map-layout {
+    grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 0.55fr);
+  }
+
+  .watchlist-map-canvas {
+    min-height: 610px;
+  }
+}
+
+@media (min-width: 1120px) {
+  .watchlist-header {
+    flex-wrap: nowrap;
+  }
+
+  .watchlist-header nav {
+    order: initial;
+    width: auto;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .watchlist-header .watchlist-nav-action {
+    margin-left: 0.4rem;
   }
 }
